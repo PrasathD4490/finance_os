@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fos_ui.dart';
 
 class GoalCard extends StatelessWidget {
   final String title;
-  final double progress;
+  final String progress;
 
   const GoalCard({
     super.key,
@@ -12,28 +15,11 @@ class GoalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 10),
-            LinearProgressIndicator(
-              value: progress,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              "${(progress * 100).toStringAsFixed(1)}%",
-            ),
-          ],
-        ),
-      ),
+    return FosMetricTile(
+      label: title,
+      value: progress,
+      icon: Icons.flag_outlined,
+      color: AppColors.brass,
     );
   }
 }

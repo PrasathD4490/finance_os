@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/fos_scaffold.dart';
+import '../../../../core/widgets/fos_ui.dart';
 import '../../../../database/boxes/stock_box.dart';
 import '../../../../services/portfolio_service.dart';
 
@@ -9,79 +13,45 @@ class PortfolioPage extends StatelessWidget {
 
   final PortfolioService portfolioService = PortfolioService();
 
-  Widget infoCard(String title, String value, IconData icon, Color color) {
-    return Card(
-      elevation: 4,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 24,
-              backgroundColor: color.withValues(alpha: 0.15),
-              child: Icon(icon, color: color),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: const TextStyle(fontSize: 15)),
-                  const SizedBox(height: 4),
-                  Text(
-                    value,
-                    style: const TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("Portfolio")),
+    return FosScaffold(
+      title: 'Portfolio',
       body: ValueListenableBuilder(
         valueListenable: StockBox.box.listenable(),
         builder: (context, box, _) {
           final profit = portfolioService.getProfitLoss();
 
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpacing.md),
             children: [
-              infoCard(
-                "Total Stocks",
-                portfolioService.getTotalStocks().toString(),
-                Icons.inventory,
-                Colors.blue,
+              FosMetricTile(
+                label: 'Total stocks',
+                value: portfolioService.getTotalStocks().toString(),
+                icon: Icons.inventory_2_outlined,
+                color: AppColors.inkSoft,
               ),
-
-              infoCard(
-                "Total Investment",
-                "₹${portfolioService.getTotalInvestment().toStringAsFixed(2)}",
-                Icons.account_balance_wallet,
-                Colors.orange,
+              FosMetricTile(
+                label: 'Total investment',
+                value:
+                    '₹${portfolioService.getTotalInvestment().toStringAsFixed(2)}',
+                icon: Icons.account_balance_wallet_rounded,
+                color: AppColors.brass,
               ),
-
-              infoCard(
-                "Current Value",
-                "₹${portfolioService.getCurrentValue().toStringAsFixed(2)}",
-                Icons.show_chart,
-                Colors.green,
+              FosMetricTile(
+                label: 'Current value',
+                value:
+                    '₹${portfolioService.getCurrentValue().toStringAsFixed(2)}',
+                icon: Icons.show_chart_rounded,
+                color: AppColors.mint,
               ),
-
-              infoCard(
-                "Overall Profit / Loss",
-                "₹${profit.toStringAsFixed(2)}",
-                profit >= 0 ? Icons.trending_up : Icons.trending_down,
-                profit >= 0 ? Colors.green : Colors.red,
+              FosMetricTile(
+                label: 'Overall profit / loss',
+                value: '₹${profit.toStringAsFixed(2)}',
+                icon: profit >= 0
+                    ? Icons.trending_up_rounded
+                    : Icons.trending_down_rounded,
+                color: profit >= 0 ? AppColors.mint : AppColors.coral,
               ),
             ],
           );

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fos_ui.dart';
+
 class ReportSummaryCard extends StatelessWidget {
   final String title;
   final String value;
@@ -16,21 +19,15 @@ class ReportSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.15),
-          child: Icon(icon, color: color),
-        ),
-        title: Text(title),
-        subtitle: Text(
-          value,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
-        ),
-      ),
+    return FosMetricTile(
+      label: title,
+      value: value,
+      icon: icon,
+      color: color == Colors.green
+          ? AppColors.mint
+          : color == Colors.red
+              ? AppColors.coral
+              : color,
     );
   }
 }

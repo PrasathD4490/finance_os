@@ -9,6 +9,11 @@ import 'services/notification/notification_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Keep image memory bounded on low-RAM devices.
+  final imageCache = PaintingBinding.instance.imageCache;
+  imageCache.maximumSize = 50;
+  imageCache.maximumSizeBytes = 30 << 20; // 30 MB
+
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );

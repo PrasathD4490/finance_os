@@ -1,5 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'mpin_service.dart';
+
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
@@ -28,9 +30,11 @@ class AuthService {
     );
   }
 
-  Future<void> logout() {
-    return _auth.signOut();
+  Future<void> logout() async {
+    MpinService.instance.lock();
+    await _auth.signOut();
   }
+
 
   Future<void> resetPassword(String email) {
     return _auth.sendPasswordResetEmail(

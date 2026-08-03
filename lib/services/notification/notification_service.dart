@@ -1,4 +1,5 @@
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+﻿import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 class NotificationService {
   NotificationService._();
@@ -6,9 +7,23 @@ class NotificationService {
   static final NotificationService instance =
       NotificationService._();
 
+  static const _enabledKey = 'notifications_enabled';
+
   final FlutterLocalNotificationsPlugin
       notifications =
       FlutterLocalNotificationsPlugin();
+
+  bool get isEnabled {
+    if (!Hive.isBoxOpen('theme')) return true;
+    final box = Hive.box('theme');
+    return box.get(_enabledKey, defaultValue: true) as bool;
+  }
+
+  Future<void> setEnabled(bool value) async {
+    if (!Hive.isBoxOpen('theme')) return;
+    final box = Hive.box('theme');
+    await box.put(_enabledKey, value);
+  }
 
   Future<void> initialize() async {
     const android =
@@ -30,6 +45,8 @@ class NotificationService {
     required String title,
     required String body,
   }) async {
+    if (!isEnabled) return;
+
     const androidDetails =
         AndroidNotificationDetails(
       'finance_os_channel',

@@ -1,22 +1,21 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/fos_ui.dart';
+
 class BudgetCard extends StatelessWidget {
   final String title;
-  final double remaining;
+  final String remaining;
 
   const BudgetCard({super.key, required this.title, required this.remaining});
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: const Icon(Icons.wallet),
-        title: Text(title),
-        trailing: Text(
-          "₹${remaining.toStringAsFixed(2)}",
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-      ),
+    return FosMetricTile(
+      label: title,
+      value: remaining,
+      icon: Icons.pie_chart_outline_rounded,
+      color: AppColors.brass,
     );
   }
 }

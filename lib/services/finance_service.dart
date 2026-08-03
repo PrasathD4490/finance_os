@@ -83,7 +83,9 @@ double getLoanAmount() {
     double total = 0;
 
     for (final loan in LoanBox.box.values) {
-      total += loan.emi;
+      if (loan.status == "Active") {
+        total += loan.emi;
+      }
     }
 
     return total;

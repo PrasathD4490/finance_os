@@ -17,6 +17,7 @@ class ThemeService extends ChangeNotifier {
       _isDark ? ThemeMode.dark : ThemeMode.light;
 
   void _loadTheme() {
+    if (!Hive.isBoxOpen('theme')) return;
     final box = Hive.box('theme');
     _isDark = box.get(
       'dark_mode',
@@ -27,11 +28,13 @@ class ThemeService extends ChangeNotifier {
   Future<void> toggleTheme(bool value) async {
     _isDark = value;
 
-    final box = Hive.box('theme');
-    await box.put(
-      'dark_mode',
-      value,
-    );
+    if (Hive.isBoxOpen('theme')) {
+      final box = Hive.box('theme');
+      await box.put(
+        'dark_mode',
+        value,
+      );
+    }
 
     notifyListeners();
   }

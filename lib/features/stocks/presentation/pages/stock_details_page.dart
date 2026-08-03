@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/fos_scaffold.dart';
+import '../../../../core/widgets/fos_ui.dart';
 import '../../../../database/models/stock_model.dart';
 
 class StockDetailsPage extends StatelessWidget {
@@ -9,69 +13,78 @@ class StockDetailsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("Stock Details")),
+    final pl = stock.profitLoss;
+    final plColor = pl >= 0 ? AppColors.mint : AppColors.coral;
+
+    return FosScaffold(
+      title: 'Stock details',
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  const Icon(Icons.show_chart, size: 70),
-                  const SizedBox(height: 15),
-                  Text(
-                    stock.company,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text(
-                    stock.symbol,
-                    style: const TextStyle(fontSize: 18, color: Colors.grey),
-                  ),
-                ],
-              ),
+          FosSurface(
+            emphasized: true,
+            child: Column(
+              children: [
+                const FosIconBadge(
+                  icon: Icons.show_chart_rounded,
+                  color: AppColors.brass,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  stock.company,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        color: Colors.white,
+                      ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  stock.symbol,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Colors.white70,
+                      ),
+                ),
+              ],
             ),
           ),
-
-          const SizedBox(height: 20),
-
-          detailTile("Quantity", stock.quantity.toString()),
-
-          detailTile("Buy Price", "₹${stock.buyPrice.toStringAsFixed(2)}"),
-
-          detailTile(
-            "Current Price",
-            "₹${stock.currentPrice.toStringAsFixed(2)}",
+          const SizedBox(height: AppSpacing.md),
+          FosMetricTile(
+            label: 'Quantity',
+            value: stock.quantity.toString(),
+            icon: Icons.layers_outlined,
+            color: AppColors.brass,
           ),
-
-          detailTile("Investment", "₹${stock.investment.toStringAsFixed(2)}"),
-
-          detailTile(
-            "Current Value",
-            "₹${stock.currentValue.toStringAsFixed(2)}",
+          FosMetricTile(
+            label: 'Buy price',
+            value: '₹${stock.buyPrice.toStringAsFixed(2)}',
+            icon: Icons.shopping_cart_outlined,
+            color: AppColors.inkSoft,
           ),
-
-          detailTile(
-            "Profit / Loss",
-            "₹${stock.profitLoss.toStringAsFixed(2)}",
+          FosMetricTile(
+            label: 'Current price',
+            value: '₹${stock.currentPrice.toStringAsFixed(2)}',
+            icon: Icons.trending_up_rounded,
+            color: AppColors.brassDeep,
+          ),
+          FosMetricTile(
+            label: 'Investment',
+            value: '₹${stock.investment.toStringAsFixed(2)}',
+            icon: Icons.account_balance_wallet_outlined,
+            color: AppColors.inkSoft,
+          ),
+          FosMetricTile(
+            label: 'Current value',
+            value: '₹${stock.currentValue.toStringAsFixed(2)}',
+            icon: Icons.pie_chart_outline_rounded,
+            color: AppColors.mint,
+          ),
+          FosMetricTile(
+            label: 'Profit / loss',
+            value: '₹${pl.toStringAsFixed(2)}',
+            icon: Icons.insights_outlined,
+            color: plColor,
           ),
         ],
-      ),
-    );
-  }
-
-  Widget detailTile(String title, String value) {
-    return Card(
-      child: ListTile(
-        title: Text(title),
-        trailing: Text(
-          value,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
       ),
     );
   }
