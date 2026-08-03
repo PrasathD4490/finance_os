@@ -30,18 +30,9 @@ class DashboardPage extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final boxes = Listenable.merge([
-      LoanBox.box.listenable(),
-      StockBox.box.listenable(),
-      TransactionBox.box.listenable(),
-      BankAccountBox.box.listenable(),
-      CashWalletBox.box.listenable(),
-    ]);
-
-    return AnimatedBuilder(
-      animation: boxes,
-      builder: (context, _) {
-        final netWorth = finance.getNetWorth();
+return Builder(
+  builder: (context) {
+    final netWorth = finance.getNetWorth();
 
         return FosScaffold(
           title: 'Overview',
@@ -251,8 +242,8 @@ class DashboardPage extends StatelessWidget {
               ),
             ],
           ),
-        );
-      },
+        );      },
     );
-  }
+  },
+);
 }
