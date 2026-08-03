@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/fos_scaffold.dart';
+import '../../../../core/widgets/fos_ui.dart';
 import '../../../../services/report_service.dart';
-import '../widgets/report_summary_card.dart';
 import '../widgets/income_expense_chart.dart';
 import 'export_report_page.dart';
 
@@ -13,81 +16,64 @@ class ReportsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final summary = reportService.summary();
+    double n(String key) => (summary[key] as num?)?.toDouble() ?? 0;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text("Reports & Analytics"),
-      ),
+    return FosScaffold(
+      title: 'Reports',
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          ReportSummaryCard(
-            title: "Net Worth",
-            value: "₹${summary["netWorth"]!.toStringAsFixed(2)}",
-            icon: Icons.account_balance_wallet,
-            color: Colors.green,
+          FosMetricTile(
+            label: 'Net worth',
+            value: '₹${n("netWorth").toStringAsFixed(2)}',
+            icon: Icons.account_balance_wallet_rounded,
+            color: AppColors.mint,
           ),
-
-          const SizedBox(height: 20),
-
-          IncomeExpenseChart(
-            income: summary["income"]!,
-            expense: summary["expense"]!,
-          ),
-
-          const SizedBox(height: 20),
-
-          ReportSummaryCard(
-            title: "Total Income",
-            value: "₹${summary["income"]!.toStringAsFixed(2)}",
-            icon: Icons.arrow_downward,
-            color: Colors.green,
-          ),
-
-          ReportSummaryCard(
-            title: "Total Expense",
-            value: "₹${summary["expense"]!.toStringAsFixed(2)}",
-            icon: Icons.arrow_upward,
-            color: Colors.red,
-          ),
-
-          ReportSummaryCard(
-            title: "Loan Amount",
-            value: "₹${summary["loan"]!.toStringAsFixed(2)}",
-            icon: Icons.account_balance,
-            color: Colors.orange,
-          ),
-
-          ReportSummaryCard(
-            title: "Investment",
-            value: "₹${summary["investment"]!.toStringAsFixed(2)}",
-            icon: Icons.show_chart,
-            color: Colors.indigo,
-          ),
-
-          ReportSummaryCard(
-            title: "Portfolio Value",
-            value: "₹${summary["portfolio"]!.toStringAsFixed(2)}",
-            icon: Icons.trending_up,
-            color: Colors.teal,
-          ),
-
-          const SizedBox(height: 24),
-
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              icon: const Icon(Icons.download),
-              label: const Text("Export Reports"),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ExportReportPage(),
-                  ),
-                );
-              },
+          const SizedBox(height: AppSpacing.sm),
+          FosSurface(
+            child: IncomeExpenseChart(
+              income: n('income'),
+              expense: n('expense'),
             ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          FosMetricTile(
+            label: 'Total income',
+            value: '₹${n("income").toStringAsFixed(2)}',
+            icon: Icons.south_west_rounded,
+            color: AppColors.mint,
+          ),
+          FosMetricTile(
+            label: 'Total expense',
+            value: '₹${n("expense").toStringAsFixed(2)}',
+            icon: Icons.north_east_rounded,
+            color: AppColors.coral,
+          ),
+          FosMetricTile(
+            label: 'Loan amount',
+            value: '₹${n("loan").toStringAsFixed(2)}',
+            icon: Icons.handshake_outlined,
+            color: AppColors.coral,
+          ),
+          FosMetricTile(
+            label: 'Investment',
+            value: '₹${n("investment").toStringAsFixed(2)}',
+            icon: Icons.show_chart_rounded,
+            color: AppColors.inkSoft,
+          ),
+          FosMetricTile(
+            label: 'Portfolio value',
+            value: '₹${n("portfolio").toStringAsFixed(2)}',
+            icon: Icons.trending_up_rounded,
+            color: AppColors.brass,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          FosPrimaryButton(
+            label: 'Export reports',
+            icon: Icons.download_rounded,
+            onPressed: () {
+              Navigator.push(context, fosRoute(ExportReportPage()));
+            },
           ),
         ],
       ),

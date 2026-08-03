@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/fos_scaffold.dart';
+import '../../../../core/widgets/fos_ui.dart';
 import '../../../../database/models/transaction_model.dart';
 import '../../../../services/transaction_service.dart';
 
@@ -7,35 +10,28 @@ class AddTransactionPage extends StatefulWidget {
   const AddTransactionPage({super.key});
 
   @override
-  State<AddTransactionPage> createState() =>
-      _AddTransactionPageState();
+  State<AddTransactionPage> createState() => _AddTransactionPageState();
 }
 
-class _AddTransactionPageState
-    extends State<AddTransactionPage> {
+class _AddTransactionPageState extends State<AddTransactionPage> {
   final _titleController = TextEditingController();
   final _amountController = TextEditingController();
-
   bool _isIncome = true;
-
-  String _category = "General";
-
+  String _category = 'General';
   DateTime _selectedDate = DateTime.now();
-
-  final TransactionService _service =
-      TransactionService();
+  final TransactionService _service = TransactionService();
 
   final List<String> categories = [
-    "General",
-    "Salary",
-    "Food",
-    "Travel",
-    "Shopping",
-    "Bills",
-    "Investment",
-    "Entertainment",
-    "Medical",
-    "Education",
+    'General',
+    'Salary',
+    'Food',
+    'Travel',
+    'Shopping',
+    'Bills',
+    'Investment',
+    'Entertainment',
+    'Medical',
+    'Education',
   ];
 
   Future<void> _pickDate() async {
@@ -45,53 +41,36 @@ class _AddTransactionPageState
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),
     );
-
     if (picked != null) {
-      setState(() {
-        _selectedDate = picked;
-      });
+      setState(() => _selectedDate = picked);
     }
   }
 
   Future<void> _saveTransaction() async {
     final title = _titleController.text.trim();
+    final amount = double.tryParse(_amountController.text) ?? 0;
 
-    final amount =
-        double.tryParse(_amountController.text) ?? 0;
-
-    if (title.isEmpty || amount <= 0) return;
-
-    final transaction = TransactionModel(
-      title: title,
-      amount: amount,
-      isIncome: _isIncome,
-      date: _selectedDate,
-      category: _category,
-    );
-
-    await _service.addTransaction(transaction);
-
-    if (mounted) {
-      Navigator.pop(context, true);
-    }
-  }
-
-  Widget inputField(
-    TextEditingController controller,
-    String label,
-    TextInputType type,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: TextField(
-        controller: controller,
-        keyboardType: type,
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
+    if (title.isEmpty || amount <= 0) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a valid title and amount.'),
         ),
+      );
+      return;
+    }
+
+    await _service.addTransaction(
+      TransactionModel(
+        title: title,
+        amount: amount,
+        isIncome: _isIncome,
+        date: _selectedDate,
+        category: _category,
       ),
     );
+
+    if (mounted) Navigator.pop(context, true);
   }
 
   @override
@@ -103,82 +82,57 @@ class _AddTransactionPageState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text("Add Transaction"),
-      ),
+    return FosScaffold(
+      title: 'Add transaction',
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          inputField(
-            _titleController,
-            "Title",
-            TextInputType.text,
-          ),
-
-          inputField(
-            _amountController,
-            "Amount",
-            TextInputType.number,
-          ),
-
-          SwitchListTile(
-            title: Text(
-              _isIncome ? "Income" : "Expense",
-            ),
-            value: _isIncome,
-            onChanged: (value) {
-              setState(() {
-                _isIncome = value;
-              });
-            },
-          ),
-
-          DropdownButtonFormField<String>(
-            initialValue: _category,
-            decoration: const InputDecoration(
-              labelText: "Category",
-              border: OutlineInputBorder(),
-            ),
-            items: categories
-                .map(
-                  (e) => DropdownMenuItem(
-                    value: e,
-                    child: Text(e),
+          FosSurface(
+            child: Column(
+              children: [
+                TextField(
+                  controller: _titleController,
+                  decoration: const InputDecoration(labelText: 'Title'),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  controller: _amountController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Amount'),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(_isIncome ? 'Income' : 'Expense'),
+                  value: _isIncome,
+                  onChanged: (value) => setState(() => _isIncome = value),
+                ),
+                DropdownButtonFormField<String>(
+                  initialValue: _category,
+                  decoration: const InputDecoration(labelText: 'Category'),
+                  items: categories
+                      .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                      .toList(),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() => _category = value);
+                  },
+                ),
+                const SizedBox(height: AppSpacing.md),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Date'),
+                  subtitle: Text(
+                    '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
                   ),
-                )
-                .toList(),
-            onChanged: (value) {
-              setState(() {
-                _category = value!;
-              });
-            },
-          ),
-
-          const SizedBox(height: 20),
-
-          ListTile(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: const BorderSide(),
-            ),
-            title: const Text("Date"),
-            subtitle: Text(
-              "${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}",
-            ),
-            trailing: const Icon(Icons.calendar_today),
-            onTap: _pickDate,
-          ),
-
-          const SizedBox(height: 25),
-
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: _saveTransaction,
-              child: const Text(
-                "Save Transaction",
-              ),
+                  trailing: const Icon(Icons.calendar_today_outlined),
+                  onTap: _pickDate,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                FosPrimaryButton(
+                  label: 'Save transaction',
+                  onPressed: _saveTransaction,
+                ),
+              ],
             ),
           ),
         ],

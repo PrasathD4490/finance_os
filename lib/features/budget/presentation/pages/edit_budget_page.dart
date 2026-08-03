@@ -1,5 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/fos_scaffold.dart';
+import '../../../../core/widgets/fos_ui.dart';
 import '../../../../database/models/budget_model.dart';
 import '../../../../services/budget_service.dart';
 
@@ -14,66 +17,79 @@ class EditBudgetPage extends StatefulWidget {
   });
 
   @override
-  State<EditBudgetPage> createState() =>
-      _EditBudgetPageState();
+  State<EditBudgetPage> createState() => _EditBudgetPageState();
 }
 
-class _EditBudgetPageState
-    extends State<EditBudgetPage> {
+class _EditBudgetPageState extends State<EditBudgetPage> {
   late TextEditingController category;
   late TextEditingController limit;
-
-  final BudgetService service =
-      BudgetService();
+  final BudgetService service = BudgetService();
 
   @override
   void initState() {
     super.initState();
-
-    category = TextEditingController(
-        text: widget.budget.category);
-
-    limit = TextEditingController(
-        text: widget.budget.limit
-            .toString());
+    category = TextEditingController(text: widget.budget.category);
+    limit = TextEditingController(text: widget.budget.limit.toString());
   }
 
   Future<void> update() async {
+    final categoryText = category.text.trim();
+    final limitValue = double.tryParse(limit.text);
+
+    if (categoryText.isEmpty || limitValue == null || limitValue <= 0) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a valid category and limit.'),
+        ),
+      );
+      return;
+    }
+
     await service.updateBudget(
       widget.index,
       BudgetModel(
-        category: category.text,
-        limit: double.parse(limit.text),
+        category: categoryText,
+        limit: limitValue,
         spent: widget.budget.spent,
       ),
     );
-
     if (mounted) Navigator.pop(context);
   }
 
   @override
+  void dispose() {
+    category.dispose();
+    limit.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar:
-          AppBar(title: const Text("Edit Budget")),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            TextField(
-                controller: category),
-            TextField(
-              controller: limit,
-              keyboardType:
-                  TextInputType.number,
+    return FosScaffold(
+      title: 'Edit budget',
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        children: [
+          FosSurface(
+            child: Column(
+              children: [
+                TextField(
+                  controller: category,
+                  decoration: const InputDecoration(labelText: 'Category'),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  controller: limit,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Limit'),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                FosPrimaryButton(label: 'Update budget', onPressed: update),
+              ],
             ),
-            ElevatedButton(
-              onPressed: update,
-              child:
-                  const Text("Update Budget"),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -1,6 +1,9 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+
 class IncomeExpenseChart extends StatelessWidget {
   final double income;
   final double expense;
@@ -13,47 +16,45 @@ class IncomeExpenseChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 3,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: SizedBox(
-          height: 250,
+    final theme = Theme.of(context);
+    final maxY = (income > expense ? income : expense) * 1.2;
+    final safeMax = maxY <= 0 ? 1.0 : maxY;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Income vs expense', style: theme.textTheme.titleLarge),
+        const SizedBox(height: AppSpacing.md),
+        SizedBox(
+          height: 220,
           child: BarChart(
             BarChartData(
               alignment: BarChartAlignment.spaceAround,
-              maxY: income > expense
-                  ? income * 1.2
-                  : expense * 1.2,
+              maxY: safeMax,
               titlesData: FlTitlesData(
-                leftTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: true,
-                  ),
+                leftTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: true, reservedSize: 40),
                 ),
                 rightTitles: const AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: false,
-                  ),
+                  sideTitles: SideTitles(showTitles: false),
                 ),
                 topTitles: const AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: false,
-                  ),
+                  sideTitles: SideTitles(showTitles: false),
                 ),
                 bottomTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
-                    getTitlesWidget:
-                        (value, meta) {
+                    getTitlesWidget: (value, meta) {
                       switch (value.toInt()) {
                         case 0:
-                          return const Text(
-                            "Income",
+                          return Text(
+                            'Income',
+                            style: theme.textTheme.bodySmall,
                           );
                         case 1:
-                          return const Text(
-                            "Expense",
+                          return Text(
+                            'Expense',
+                            style: theme.textTheme.bodySmall,
                           );
                         default:
                           return const SizedBox();
@@ -62,16 +63,26 @@ class IncomeExpenseChart extends StatelessWidget {
                   ),
                 ),
               ),
-              borderData:
-                  FlBorderData(show: false),
+              borderData: FlBorderData(show: false),
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                getDrawingHorizontalLine: (value) => FlLine(
+                  color: AppColors.line.withValues(alpha: 0.5),
+                  strokeWidth: 1,
+                ),
+              ),
               barGroups: [
                 BarChartGroupData(
                   x: 0,
                   barRods: [
                     BarChartRodData(
                       toY: income,
-                      color: Colors.green,
-                      width: 30,
+                      color: AppColors.mint,
+                      width: 28,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(8),
+                      ),
                     ),
                   ],
                 ),
@@ -80,8 +91,11 @@ class IncomeExpenseChart extends StatelessWidget {
                   barRods: [
                     BarChartRodData(
                       toY: expense,
-                      color: Colors.red,
-                      width: 30,
+                      color: AppColors.coral,
+                      width: 28,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(8),
+                      ),
                     ),
                   ],
                 ),
@@ -89,7 +103,7 @@ class IncomeExpenseChart extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

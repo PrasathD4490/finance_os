@@ -5,8 +5,13 @@ class FirestoreService {
   final FirebaseFirestore firestore =
       FirebaseFirestore.instance;
 
-  String get uid =>
-      FirebaseAuth.instance.currentUser!.uid;
+  String get uid {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw StateError('User not signed in');
+    }
+    return user.uid;
+  }
 
   CollectionReference<Map<String, dynamic>>
       collection(String name) {
