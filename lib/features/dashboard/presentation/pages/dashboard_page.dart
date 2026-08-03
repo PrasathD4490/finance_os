@@ -234,7 +234,7 @@ return Builder(
                     ? AppColors.mint
                     : AppColors.coral,
               ),
-              FosMetricTile(
+                           FosMetricTile(
                 label: 'Financial health score',
                 value: '${finance.getFinancialHealthScore()}/100',
                 icon: Icons.favorite_outline_rounded,
@@ -242,8 +242,8 @@ return Builder(
               ),
             ],
           ),
-        );      },
+        );
+      },
     );
-  },
-);
+  }
 }
