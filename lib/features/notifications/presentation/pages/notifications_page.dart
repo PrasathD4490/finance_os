@@ -6,12 +6,51 @@ import '../../../../core/widgets/fos_scaffold.dart';
 import '../../../../core/widgets/fos_ui.dart';
 import '../../../../services/notification/notification_service.dart';
 
-class NotificationsPage extends StatelessWidget {
+class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
 
   @override
+  State<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends State<NotificationsPage> {
+  final _service = NotificationService.instance;
+
+  Future<void> _sendTest() async {
+    final result = await _service.showNotification(
+      title: 'FinanceOS',
+      body: 'Test notification — if you see this in the shade, alerts work.',
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(_service.lastMessage ?? result.name),
+        duration: const Duration(seconds: 4),
+      ),
+    );
+    setState(() {});
+  }
+
+  Future<void> _sendEmiTest() async {
+    final result = await _service.showEmiReminder(
+      loanName: 'Sample Loan',
+      lenderName: 'Demo Bank',
+      amount: 5000,
+      dueLabel: 'Due in 3 days',
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(_service.lastMessage ?? result.name),
+        duration: const Duration(seconds: 4),
+      ),
+    );
+    setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final enabled = NotificationService.instance.isEnabled;
+    final enabled = _service.isEnabled;
     final theme = Theme.of(context);
 
     return FosScaffold(
@@ -36,8 +75,8 @@ class NotificationsPage extends StatelessWidget {
                       Text('Status', style: theme.textTheme.titleMedium),
                       Text(
                         enabled
-                            ? 'Notifications are enabled'
-                            : 'Notifications are disabled in Settings',
+                            ? 'App alerts are ON — allow phone permission when asked'
+                            : 'Disabled in Settings — turn on to receive reminders',
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -46,47 +85,42 @@ class NotificationsPage extends StatelessWidget {
               ],
             ),
           ),
+          if (_service.lastMessage != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            FosSurface(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const FosIconBadge(
+                    icon: Icons.info_outline_rounded,
+                    color: AppColors.brass,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      _service.lastMessage!,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.lg),
+          const FosSectionHeader(
+            title: 'Test alerts',
+            subtitle: 'Pull down the notification shade after tapping',
+          ),
           FosPrimaryButton(
             label: 'Send test notification',
             icon: Icons.notifications_outlined,
-            onPressed: () async {
-              await NotificationService.instance.showNotification(
-                title: 'FinanceOS',
-                body: 'Notifications are working successfully!',
-              );
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    enabled
-                        ? 'Test notification sent.'
-                        : 'Notifications are disabled in Settings.',
-                  ),
-                ),
-              );
-            },
+            onPressed: _sendTest,
           ),
           const SizedBox(height: AppSpacing.sm),
           FosSecondaryButton(
             label: 'Send test EMI reminder',
             icon: Icons.payments_outlined,
-            onPressed: () async {
-              await NotificationService.instance.showEmiReminder(
-                'Sample Loan',
-                5000,
-              );
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    enabled
-                        ? 'EMI reminder sent.'
-                        : 'Notifications are disabled in Settings.',
-                  ),
-                ),
-              );
-            },
+            onPressed: _sendEmiTest,
           ),
         ],
       ),

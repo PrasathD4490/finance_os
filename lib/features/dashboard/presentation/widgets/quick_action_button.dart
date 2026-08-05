@@ -7,20 +7,21 @@ class QuickActionButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final Color? backgroundColor;
+  final Color? color;
 
   const QuickActionButton({
     super.key,
     required this.icon,
     required this.label,
     required this.onTap,
-    this.backgroundColor,
+    this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final accent = color ?? (isDark ? AppColors.brass : AppColors.inkSoft);
 
     return Expanded(
       child: Padding(
@@ -32,22 +33,30 @@ class QuickActionButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             child: Ink(
               decoration: BoxDecoration(
-                color: backgroundColor ??
-                    (isDark ? AppColors.darkCard : Colors.white),
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                border: Border.all(
-                  color: isDark ? AppColors.darkLine : AppColors.line,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    accent.withValues(alpha: isDark ? 0.22 : 0.14),
+                    isDark ? AppColors.darkCard : Colors.white,
+                  ],
                 ),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                border: Border.all(color: accent.withValues(alpha: 0.35)),
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 18),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      icon,
-                      size: 24,
-                      color: isDark ? AppColors.brass : AppColors.ink,
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(icon, size: 22, color: accent),
                     ),
                     const SizedBox(height: 10),
                     Text(

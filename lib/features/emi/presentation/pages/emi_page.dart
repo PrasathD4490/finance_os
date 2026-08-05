@@ -1,11 +1,16 @@
 ﻿import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/fos_tone.dart';
 import '../../../../core/widgets/fos_scaffold.dart';
 import '../../../../core/widgets/fos_ui.dart';
+import '../../../../database/boxes/loan_box.dart';
+import '../../../../services/finance_service.dart';
+import '../../../loans/presentation/pages/loan_details_page.dart';
 
 class EMIPage extends StatefulWidget {
   const EMIPage({super.key});
@@ -18,6 +23,7 @@ class _EMIPageState extends State<EMIPage> {
   final amountController = TextEditingController();
   final interestController = TextEditingController();
   final tenureController = TextEditingController();
+  final finance = FinanceService();
 
   double emi = 0;
   double totalInterest = 0;
@@ -55,13 +61,9 @@ class _EMIPageState extends State<EMIPage> {
     super.dispose();
   }
 
-  Widget _result(String title, String value, IconData icon, Color color) {
-    return FosMetricTile(
-      label: title,
-      value: value,
-      icon: icon,
-      color: color,
-    );
+  int _indexOfLoan(loan) {
+    final values = LoanBox.box.values.toList();
+    return values.indexOf(loan);
   }
 
   @override
@@ -69,84 +71,161 @@ class _EMIPageState extends State<EMIPage> {
     final theme = Theme.of(context);
 
     return FosScaffold(
-      title: 'EMI Calculator',
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        children: [
-          FosSurface(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Plan a loan', style: theme.textTheme.headlineSmall),
-                const SizedBox(height: 6),
-                Text(
-                  'Estimate monthly installments before you commit.',
-                  style: theme.textTheme.bodyMedium,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                TextField(
-                  controller: amountController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Loan amount',
-                    prefixIcon: Icon(Icons.currency_rupee_rounded),
+      title: 'EMI',
+      tone: FosTone.emi,
+      body: ValueListenableBuilder(
+        valueListenable: LoanBox.box.listenable(),
+        builder: (context, box, _) {
+          final upcoming = finance.getUpcomingEmis();
+
+          return ListView(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            children: [
+              const FosSectionHeader(
+                title: 'Your EMI dues',
+                subtitle: 'Tap a loan to open details',
+              ),
+              if (upcoming.isEmpty)
+                FosSurface(
+                  child: Text(
+                    'No active loans with EMI dues yet.',
+                    style: theme.textTheme.bodyMedium,
                   ),
+                )
+              else
+                ...upcoming.map((loan) {
+                  final days = finance.daysUntilEmi(loan);
+                  final accent =
+                      days < 0 ? AppColors.coral : AppColors.brass;
+                  final index = _indexOfLoan(loan);
+                  return FosSurface(
+                    margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    onTap: index < 0
+                        ? null
+                        : () {
+                            Navigator.push(
+                              context,
+                              fosRoute(
+                                LoanDetailsPage(index: index, loan: loan),
+                              ),
+                            );
+                          },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            FosIconBadge(
+                              icon: Icons.payments_outlined,
+                              color: accent,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    loan.loanName,
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                  Text(
+                                    loan.lenderName,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              '₹${loan.emi.toStringAsFixed(0)}',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          finance.emiTickerLine(loan),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: accent,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          finance.emiDueLabel(loan),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              const SizedBox(height: AppSpacing.lg),
+              const FosSectionHeader(
+                title: 'Quick calculator',
+                subtitle: 'Simple estimate only — not a separate module',
+              ),
+              FosSurface(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: amountController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Loan amount',
+                        prefixIcon: Icon(Icons.currency_rupee_rounded),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextField(
+                      controller: interestController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Interest rate (%)',
+                        prefixIcon: Icon(Icons.percent_rounded),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextField(
+                      controller: tenureController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Tenure (months)',
+                        prefixIcon: Icon(Icons.schedule_rounded),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    FosPrimaryButton(
+                      label: 'Calculate EMI',
+                      icon: Icons.calculate_outlined,
+                      onPressed: calculateEMI,
+                    ),
+                  ],
                 ),
+              ),
+              if (emi > 0) ...[
                 const SizedBox(height: AppSpacing.md),
-                TextField(
-                  controller: interestController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Interest rate (%)',
-                    prefixIcon: Icon(Icons.percent_rounded),
-                  ),
+                FosMetricTile(
+                  label: 'Monthly EMI',
+                  value: '₹${emi.toStringAsFixed(2)}',
+                  icon: Icons.payments_rounded,
+                  color: AppColors.inkSoft,
                 ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  controller: tenureController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Tenure (months)',
-                    prefixIcon: Icon(Icons.schedule_rounded),
-                  ),
+                FosMetricTile(
+                  label: 'Total interest',
+                  value: '₹${totalInterest.toStringAsFixed(2)}',
+                  icon: Icons.trending_up_rounded,
+                  color: AppColors.brass,
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                FosPrimaryButton(
-                  label: 'Calculate EMI',
-                  icon: Icons.calculate_outlined,
-                  onPressed: calculateEMI,
+                FosMetricTile(
+                  label: 'Total payment',
+                  value: '₹${totalPayment.toStringAsFixed(2)}',
+                  icon: Icons.account_balance_wallet_rounded,
+                  color: AppColors.mint,
                 ),
               ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 280),
-            child: Column(
-              key: ValueKey('$emi-$totalInterest-$totalPayment'),
-              children: [
-                _result(
-                  'Monthly EMI',
-                  '₹${emi.toStringAsFixed(2)}',
-                  Icons.payments_rounded,
-                  AppColors.inkSoft,
-                ),
-                _result(
-                  'Total interest',
-                  '₹${totalInterest.toStringAsFixed(2)}',
-                  Icons.trending_up_rounded,
-                  AppColors.brass,
-                ),
-                _result(
-                  'Total payment',
-                  '₹${totalPayment.toStringAsFixed(2)}',
-                  Icons.account_balance_wallet_rounded,
-                  AppColors.mint,
-                ),
-              ],
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }

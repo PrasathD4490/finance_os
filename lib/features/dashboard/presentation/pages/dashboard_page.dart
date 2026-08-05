@@ -1,7 +1,10 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/fos_tone.dart';
+import '../../../../core/utils/time_greeting.dart';
 import '../../../../core/widgets/fos_scaffold.dart';
 import '../../../../core/widgets/fos_ui.dart';
 import '../../../../database/boxes/bank_account_box.dart';
@@ -9,11 +12,16 @@ import '../../../../database/boxes/cash_wallet_box.dart';
 import '../../../../database/boxes/loan_box.dart';
 import '../../../../database/boxes/stock_box.dart';
 import '../../../../database/boxes/transaction_box.dart';
+import '../../../../services/auth_service.dart';
+import '../../../../services/bank_account_service.dart';
 import '../../../../services/finance_service.dart';
+import '../../../../services/khata_service.dart';
 import '../../../../services/notification/notification_service.dart';
 import '../../../bank/presentation/pages/bank_account_page.dart';
 import '../../../cash/presentation/pages/cash_wallet_page.dart';
 import '../../../emi/presentation/pages/emi_page.dart';
+import '../../../khata/presentation/pages/khata_page.dart';
+import '../../../loans/presentation/pages/loan_details_page.dart';
 import '../../../loans/presentation/pages/loan_page.dart';
 import '../../../reports/presentation/pages/reports_page.dart';
 import '../../../stocks/presentation/pages/stock_page.dart';
@@ -24,24 +32,55 @@ class DashboardPage extends StatelessWidget {
   DashboardPage({super.key});
 
   final FinanceService finance = FinanceService();
+  final AuthService auth = AuthService();
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final khata = KhataService.instance;
 
-return Builder(
-  builder: (context) {
-    final netWorth = finance.getNetWorth();
+    final boxes = Listenable.merge([
+      LoanBox.box.listenable(),
+      StockBox.box.listenable(),
+      TransactionBox.box.listenable(),
+      BankAccountBox.box.listenable(),
+      CashWalletBox.box.listenable(),
+      khata.listenable(),
+    ]);
+
+    return AnimatedBuilder(
+      animation: boxes,
+      builder: (context, _) {
+        final netWorth = finance.getNetWorth();
+        final name = auth.greetingName;
+        final upcoming = finance.getUpcomingEmis();
 
         return FosScaffold(
           title: 'Overview',
+          tone: FosTone.home,
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             children: [
+              Text(
+                '${TimeGreeting.fromNow()}, $name',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: isDark ? Colors.white : AppColors.ink,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                TimeGreeting.subtitle(),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: isDark ? AppColors.darkMuted : AppColors.muted,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
               FosSurface(
                 emphasized: true,
                 padding: const EdgeInsets.all(22),
+                onTap: () =>
+                    Navigator.push(context, fosRoute(const BankAccountPage())),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -61,23 +100,105 @@ return Builder(
                     const SizedBox(height: 14),
                     Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.payments_outlined,
                           size: 16,
-                          color: isDark ? AppColors.brass : AppColors.brass,
+                          color: AppColors.brass,
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          'EMI due this month  ₹${finance.getMonthlyEMI().toStringAsFixed(2)}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: Colors.white70,
+                        Expanded(
+                          child: Text(
+                            'Banks ₹${finance.getBankBalance().toStringAsFixed(0)}'
+                            '  ·  EMI due ₹${finance.getMonthlyEMI().toStringAsFixed(0)}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: Colors.white70,
+                            ),
                           ),
                         ),
                       ],
                     ),
+                    if (BankAccountService().isLowForEmi(
+                      finance.getMonthlyEMI(),
+                    )) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        'Low bank balance vs EMI — tap Banks to add salary.',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: AppColors.brass,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
+              if (upcoming.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.lg),
+                const FosSectionHeader(
+                  title: 'EMI due',
+                  subtitle: 'Loan name, lender, and days left',
+                ),
+                ...upcoming.take(5).map((loan) {
+                  final days = finance.daysUntilEmi(loan);
+                  final accent =
+                      days < 0 ? AppColors.coral : AppColors.brass;
+                  final index = LoanBox.box.values.toList().indexOf(loan);
+                  return FosSurface(
+                    margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    onTap: index < 0
+                        ? null
+                        : () {
+                            Navigator.push(
+                              context,
+                              fosRoute(
+                                LoanDetailsPage(index: index, loan: loan),
+                              ),
+                            );
+                          },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            FosIconBadge(
+                              icon: Icons.calendar_month_outlined,
+                              color: accent,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    loan.loanName,
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                  Text(
+                                    loan.lenderName,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              '₹${loan.emi.toStringAsFixed(0)}',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          finance.emiTickerLine(loan),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: accent,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
               const SizedBox(height: AppSpacing.lg),
               const FosSectionHeader(
                 title: 'Quick actions',
@@ -88,14 +209,16 @@ return Builder(
                   QuickActionButton(
                     icon: Icons.account_balance_rounded,
                     label: 'Bank',
+                    color: AppColors.inkSoft,
                     onTap: () =>
-                        Navigator.push(context, fosRoute(BankAccountPage())),
+                        Navigator.push(context, fosRoute(const BankAccountPage())),
                   ),
                   QuickActionButton(
-                    icon: Icons.account_balance_wallet_rounded,
-                    label: 'Loans',
+                    icon: Icons.menu_book_rounded,
+                    label: 'Khata',
+                    color: const Color(0xFF1F6F6A),
                     onTap: () =>
-                        Navigator.push(context, fosRoute(LoanPage())),
+                        Navigator.push(context, fosRoute(const KhataPage())),
                   ),
                 ],
               ),
@@ -103,18 +226,62 @@ return Builder(
               Row(
                 children: [
                   QuickActionButton(
+                    icon: Icons.account_balance_wallet_rounded,
+                    label: 'Loans',
+                    color: AppColors.coral,
+                    onTap: () =>
+                        Navigator.push(context, fosRoute(LoanPage())),
+                  ),
+                  QuickActionButton(
                     icon: Icons.show_chart_rounded,
                     label: 'Stocks',
+                    color: AppColors.mint,
                     onTap: () =>
-                        Navigator.push(context, fosRoute(StockPage())),
+                        Navigator.push(context, fosRoute(const StockPage())),
                   ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
                   QuickActionButton(
                     icon: Icons.assessment_outlined,
                     label: 'Reports',
+                    color: AppColors.brassDeep,
                     onTap: () =>
                         Navigator.push(context, fosRoute(ReportsPage())),
                   ),
+                  const Expanded(child: SizedBox()),
                 ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              const FosSectionHeader(
+                title: 'Khata book',
+                subtitle: 'Friends give & take',
+              ),
+              FosMetricTile(
+                label: 'To receive',
+                value: '₹${khata.totalReceivable.toStringAsFixed(2)}',
+                icon: Icons.call_received_rounded,
+                color: AppColors.mint,
+                onTap: () =>
+                    Navigator.push(context, fosRoute(const KhataPage())),
+              ),
+              FosMetricTile(
+                label: 'To pay',
+                value: '₹${khata.totalPayable.toStringAsFixed(2)}',
+                icon: Icons.call_made_rounded,
+                color: AppColors.coral,
+                onTap: () =>
+                    Navigator.push(context, fosRoute(const KhataPage())),
+              ),
+              FosMetricTile(
+                label: 'Khata net',
+                value: '₹${khata.netKhata.toStringAsFixed(2)}',
+                icon: Icons.menu_book_rounded,
+                color: AppColors.brass,
+                onTap: () =>
+                    Navigator.push(context, fosRoute(const KhataPage())),
               ),
               const SizedBox(height: AppSpacing.md),
               FosSecondaryButton(
@@ -124,6 +291,16 @@ return Builder(
                   await NotificationService.instance.showNotification(
                     title: 'FinanceOS',
                     body: 'Notifications are working successfully!',
+                  );
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        NotificationService.instance.lastMessage ??
+                            'Check notification shade',
+                      ),
+                      duration: const Duration(seconds: 4),
+                    ),
                   );
                 },
               ),
@@ -150,7 +327,7 @@ return Builder(
                 icon: Icons.account_balance_rounded,
                 color: AppColors.brassDeep,
                 onTap: () =>
-                    Navigator.push(context, fosRoute(BankAccountPage())),
+                    Navigator.push(context, fosRoute(const BankAccountPage())),
               ),
               FosMetricTile(
                 label: 'Cash wallet',
@@ -215,14 +392,14 @@ return Builder(
                 value: '₹${finance.getStockInvestment().toStringAsFixed(2)}',
                 icon: Icons.show_chart_rounded,
                 color: AppColors.ink,
-                onTap: () => Navigator.push(context, fosRoute(StockPage())),
+                onTap: () => Navigator.push(context, fosRoute(const StockPage())),
               ),
               FosMetricTile(
                 label: 'Current portfolio',
                 value: '₹${finance.getCurrentPortfolio().toStringAsFixed(2)}',
                 icon: Icons.trending_up_rounded,
                 color: AppColors.mint,
-                onTap: () => Navigator.push(context, fosRoute(StockPage())),
+                onTap: () => Navigator.push(context, fosRoute(const StockPage())),
               ),
               FosMetricTile(
                 label: 'Profit / loss',

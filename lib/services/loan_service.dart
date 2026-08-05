@@ -1,31 +1,135 @@
+import '../database/boxes/loan_box.dart';
 import '../database/models/loan_model.dart';
-import '../repositories/loan_repository.dart';
 import '../repositories/cloud/loan_cloud_repository.dart';
+import '../repositories/loan_repository.dart';
 
 class LoanService {
   final LoanRepository _local = LoanRepository();
   final LoanCloudRepository _cloud = LoanCloudRepository();
 
-  List<LoanModel> getLoans() {
-    return _local.getLoans();
-  }
+  List<LoanModel> getLoans() => _local.getLoans();
 
   Future<void> addLoan(LoanModel loan) async {
     await _local.addLoan(loan);
-
     try {
       await _cloud.addLoan(loan);
     } catch (_) {}
   }
 
-  Future<void> updateLoan(
-    int index,
-    LoanModel loan,
-  ) async {
+  Future<void> updateLoan(int index, LoanModel loan) async {
     await _local.updateLoan(index, loan);
   }
 
   Future<void> deleteLoan(int index) async {
     await _local.deleteLoan(index);
+  }
+
+  /// Apply any payment: partial, full EMI, or extra.
+  Future<LoanModel> applyPayment({
+    required int index,
+    required LoanModel loan,
+    required double amount,
+  }) async {
+    if (amount <= 0) {
+      throw Exception('Enter an amount greater than zero.');
+    }
+    if (loan.status != 'Active' || loan.outstandingAmount <= 0) {
+      throw Exception('This loan is already closed.');
+    }
+
+    final applied =
+        amount > loan.outstandingAmount ? loan.outstandingAmount : amount;
+
+    var outstandingAmount = loan.outstandingAmount - applied;
+    var outstandingPrincipal =
+        (loan.outstandingPrincipal - applied).clamp(0.0, double.infinity);
+    var principalPaid = loan.principalPaid + applied;
+    var remainingMonths = loan.remainingMonths;
+    var nextEmiDate = loan.nextEmiDate;
+
+    var kind = 'Custom payment';
+    var cycles = 0;
+    if (loan.emi > 0) {
+      cycles = (applied / loan.emi).floor();
+      if (cycles > remainingMonths) cycles = remainingMonths;
+      if (cycles > 0) {
+        remainingMonths -= cycles;
+        for (var i = 0; i < cycles; i++) {
+          nextEmiDate = DateTime(
+            nextEmiDate.year,
+            nextEmiDate.month + 1,
+            nextEmiDate.day,
+          );
+        }
+      }
+      if (applied >= loan.emi && applied < loan.emi * 2 && cycles == 1) {
+        kind = applied > loan.emi ? 'Full EMI + extra' : 'Full EMI';
+      } else if (cycles > 1) {
+        kind = '$cycles EMI cycles';
+      } else if (applied < loan.emi) {
+        kind = 'Partial payment';
+      } else if (applied > loan.emi) {
+        kind = 'Extra / advance payment';
+      }
+    }
+
+    if (outstandingAmount < 0.01) {
+      outstandingAmount = 0;
+      outstandingPrincipal = 0;
+      remainingMonths = 0;
+    }
+
+    final now = DateTime.now();
+    final note =
+        '${now.day}/${now.month}/${now.year} - Paid ₹${applied.toStringAsFixed(2)} ($kind)';
+
+    final updated = LoanModel(
+      loanName: loan.loanName,
+      loanType: loan.loanType,
+      lenderName: loan.lenderName,
+      status: remainingMonths <= 0 || outstandingAmount <= 0 ? 'Closed' : 'Active',
+      principalAmount: loan.principalAmount,
+      interestRate: loan.interestRate,
+      tenureMonths: loan.tenureMonths,
+      processingFee: loan.processingFee,
+      gst: loan.gst,
+      insurance: loan.insurance,
+      documentationCharges: loan.documentationCharges,
+      otherCharges: loan.otherCharges,
+      chargesIncluded: loan.chargesIncluded,
+      emi: loan.emi,
+      totalCharges: loan.totalCharges,
+      totalInterest: loan.totalInterest,
+      totalRepayment: loan.totalRepayment,
+      startDate: loan.startDate,
+      emiDueDay: loan.emiDueDay,
+      nextEmiDate: nextEmiDate,
+      lastEmiPaidDate: now,
+      principalPaid: principalPaid,
+      interestPaid: loan.interestPaid,
+      outstandingPrincipal: outstandingPrincipal.toDouble(),
+      outstandingAmount: outstandingAmount,
+      remainingMonths: remainingMonths < 0 ? 0 : remainingMonths,
+      description: loan.description,
+      paymentHistory: [...loan.paymentHistory, note],
+    );
+
+    await updateLoan(index, updated);
+    return updated;
+  }
+
+  /// Flat history across all loans (newest first).
+  List<Map<String, String>> allPaymentHistory() {
+    final rows = <Map<String, String>>[];
+    for (final loan in LoanBox.box.values) {
+      for (final entry in loan.paymentHistory) {
+        rows.add({
+          'loan': loan.loanName,
+          'lender': loan.lenderName,
+          'entry': entry,
+        });
+      }
+    }
+    return rows.reversed.toList();
   }
 }

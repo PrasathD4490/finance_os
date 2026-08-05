@@ -11,6 +11,8 @@ import 'models/cash_wallet_model.dart';
 import 'models/cash_transaction_model.dart';
 import 'models/bank_transfer_model.dart';
 import 'models/monthly_report_model.dart';
+import '../services/stock_history_service.dart';
+import '../services/khata_service.dart';
 
 class DatabaseService {
   static Future<void> initialize() async {
@@ -39,5 +41,7 @@ class DatabaseService {
     await Hive.openBox<BankTransferModel>('bank_transfers');
     await Hive.openBox<MonthlyReportModel>('monthly_reports',);
     await Hive.openBox('theme');
+    await Hive.openBox(StockHistoryService.boxName);
+    await Hive.openBox(KhataService.boxName);
   }
 }

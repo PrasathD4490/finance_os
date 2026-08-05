@@ -3,8 +3,39 @@ import '../database/boxes/cash_wallet_box.dart';
 import '../database/boxes/loan_box.dart';
 import '../database/boxes/stock_box.dart';
 import '../database/boxes/transaction_box.dart';
+import '../database/models/loan_model.dart';
 
 class FinanceService {
+  DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  /// Calendar days until next EMI (negative = overdue).
+  int daysUntilEmi(LoanModel loan) {
+    final today = _dateOnly(DateTime.now());
+    final due = _dateOnly(loan.nextEmiDate);
+    return due.difference(today).inDays;
+  }
+
+  String emiDueLabel(LoanModel loan) {
+    final days = daysUntilEmi(loan);
+    if (days < 0) return 'Overdue by ${-days} days';
+    if (days == 0) return 'Due today';
+    if (days == 1) return 'Due in 1 day';
+    return 'Due in $days days';
+  }
+
+  /// Active loans soonest-due first.
+  List<LoanModel> getUpcomingEmis() {
+    final loans = LoanBox.box.values
+        .where((l) => l.status == 'Active' && l.remainingMonths > 0)
+        .toList();
+    loans.sort((a, b) => a.nextEmiDate.compareTo(b.nextEmiDate));
+    return loans;
+  }
+
+  String emiTickerLine(LoanModel loan) {
+    return 'Your EMI for ${loan.loanName} (${loan.lenderName}) is ${emiDueLabel(loan).toLowerCase()}';
+  }
+
   double getTotalIncome() {
     double total = 0;
 

@@ -81,8 +81,12 @@ class _AddStockPageState extends State<AddStockPage> {
                 const SizedBox(height: AppSpacing.md),
                 TextField(
                   controller: symbolController,
-                  decoration:
-                      const InputDecoration(labelText: 'Stock symbol'),
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: const InputDecoration(
+                    labelText: 'Stock symbol',
+                    hintText: 'RELIANCE.NS or TCS.NS',
+                    helperText: 'Indian: SYMBOL.NS (NSE) or SYMBOL.BO (BSE)',
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 TextField(

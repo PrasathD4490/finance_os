@@ -101,8 +101,36 @@ class _SettingsPageState extends State<SettingsPage> {
                   value: notificationsEnabled,
                   onChanged: (value) async {
                     await NotificationService.instance.setEnabled(value);
+                    if (value) {
+                      await NotificationService.instance.requestPermission();
+                    }
                     setState(() => notificationsEnabled = value);
                   },
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              FosSurface(
+                onTap: () async {
+                  await NotificationService.instance.showNotification(
+                    title: 'FinanceOS',
+                    body: 'Settings test — notifications are working.',
+                  );
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(this.context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        NotificationService.instance.lastMessage ??
+                            'Check the notification shade',
+                      ),
+                      duration: const Duration(seconds: 4),
+                    ),
+                  );
+                },
+                child: const ListTile(
+                  leading: Icon(Icons.notification_add_outlined),
+                  title: Text('Send test notification'),
+                  subtitle: Text('Shows an alert on this phone now'),
+                  trailing: Icon(Icons.send_rounded),
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -116,7 +144,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: const ListTile(
                   leading: Icon(Icons.campaign_outlined),
                   title: Text('Notification center'),
-                  subtitle: Text('Test and manage alerts'),
+                  subtitle: Text('More tests and status'),
                   trailing: Icon(Icons.chevron_right_rounded),
                 ),
               ),

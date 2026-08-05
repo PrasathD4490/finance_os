@@ -10,6 +10,22 @@ class AuthService {
   Stream<User?> get authStateChanges =>
       _auth.authStateChanges();
 
+  /// Friendly name for greetings: displayName → email local-part → fallback.
+  String get greetingName {
+    final user = currentUser;
+    final display = user?.displayName?.trim();
+    if (display != null && display.isNotEmpty) return display;
+
+    final email = user?.email?.trim();
+    if (email != null && email.contains('@')) {
+      final local = email.split('@').first;
+      if (local.isNotEmpty) {
+        return local[0].toUpperCase() + local.substring(1);
+      }
+    }
+    return 'there';
+  }
+
   Future<UserCredential> signUp({
     required String email,
     required String password,

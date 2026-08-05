@@ -2,12 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/fos_tone.dart';
 import '../../../../core/widgets/fos_scaffold.dart';
 import '../../../../core/widgets/fos_ui.dart';
 import '../../../../database/models/loan_model.dart';
+import '../../../../services/finance_service.dart';
 import '../../../../services/loan_service.dart';
+import '../../../../services/notification/notification_service.dart';
+import '../../../bank/presentation/pages/pay_emi_from_bank_page.dart';
+import 'loan_history_page.dart';
 
-class LoanDetailsPage extends StatelessWidget {
+class LoanDetailsPage extends StatefulWidget {
   final int index;
   final LoanModel loan;
 
@@ -17,49 +22,72 @@ class LoanDetailsPage extends StatelessWidget {
     required this.loan,
   });
 
-  Future<void> payEmi(BuildContext context) async {
-    if (loan.remainingMonths <= 0) return;
+  @override
+  State<LoanDetailsPage> createState() => _LoanDetailsPageState();
+}
 
-    final updatedLoan = LoanModel(
-      loanName: loan.loanName,
-      loanType: loan.loanType,
-      lenderName: loan.lenderName,
-      status: loan.remainingMonths == 1 ? 'Closed' : 'Active',
-      principalAmount: loan.principalAmount,
-      interestRate: loan.interestRate,
-      tenureMonths: loan.tenureMonths,
-      processingFee: loan.processingFee,
-      gst: loan.gst,
-      insurance: loan.insurance,
-      documentationCharges: loan.documentationCharges,
-      otherCharges: loan.otherCharges,
-      chargesIncluded: loan.chargesIncluded,
-      emi: loan.emi,
-      totalCharges: loan.totalCharges,
-      totalInterest: loan.totalInterest,
-      totalRepayment: loan.totalRepayment,
-      startDate: loan.startDate,
-      emiDueDay: loan.emiDueDay,
-      nextEmiDate: DateTime(
-        loan.nextEmiDate.year,
-        loan.nextEmiDate.month + 1,
-        loan.nextEmiDate.day,
-      ),
-      lastEmiPaidDate: DateTime.now(),
-      principalPaid: loan.principalPaid + loan.emi,
-      interestPaid: loan.interestPaid,
-      outstandingPrincipal: loan.outstandingPrincipal - loan.emi,
-      outstandingAmount: loan.outstandingAmount - loan.emi,
-      remainingMonths: loan.remainingMonths - 1,
-      description: loan.description,
-      paymentHistory: [
-        ...loan.paymentHistory,
-        '${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year} - EMI ₹${loan.emi.toStringAsFixed(2)} Paid',
-      ],
-    );
+class _LoanDetailsPageState extends State<LoanDetailsPage> {
+  late LoanModel loan;
+  final _amountController = TextEditingController();
+  final _loanService = LoanService();
+  bool _paying = false;
 
-    await LoanService().updateLoan(index, updatedLoan);
-    if (context.mounted) Navigator.pop(context, true);
+  @override
+  void initState() {
+    super.initState();
+    loan = widget.loan;
+    _amountController.text = loan.emi.toStringAsFixed(2);
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pay({required bool fullEmi}) async {
+    final amount = fullEmi
+        ? loan.emi
+        : (double.tryParse(_amountController.text) ?? 0);
+
+    if (amount <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a valid payment amount.')),
+      );
+      return;
+    }
+
+    setState(() => _paying = true);
+    try {
+      final updated = await _loanService.applyPayment(
+        index: widget.index,
+        loan: loan,
+        amount: amount,
+      );
+      if (!mounted) return;
+      setState(() {
+        loan = updated;
+        _amountController.text = updated.emi.toStringAsFixed(2);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Paid ₹${amount.toStringAsFixed(2)} on ${loan.loanName}. '
+            'History updated.',
+          ),
+        ),
+      );
+      if (updated.status == 'Closed') {
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _paying = false);
+    }
   }
 
   @override
@@ -69,9 +97,24 @@ class LoanDetailsPage extends StatelessWidget {
     final progress =
         loan.tenureMonths == 0 ? 0.0 : paid / loan.tenureMonths;
     final isActive = loan.status == 'Active';
+    final finance = FinanceService();
+    final dueLabel = finance.emiDueLabel(loan);
+    final ticker = finance.emiTickerLine(loan);
+    final next =
+        '${loan.nextEmiDate.day}/${loan.nextEmiDate.month}/${loan.nextEmiDate.year}';
 
     return FosScaffold(
       title: 'Loan details',
+      tone: FosTone.loans,
+      actions: [
+        IconButton(
+          tooltip: 'All payment history',
+          icon: const Icon(Icons.history_rounded),
+          onPressed: () {
+            Navigator.push(context, fosRoute(LoanHistoryPage()));
+          },
+        ),
+      ],
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
@@ -98,21 +141,150 @@ class LoanDetailsPage extends StatelessWidget {
                     color: Colors.white70,
                   ),
                 ),
+                const SizedBox(height: 12),
+                Text(
+                  ticker,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: AppColors.brass,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
           ),
           const SizedBox(height: AppSpacing.md),
           FosMetricTile(
-            label: 'Loan type',
-            value: loan.loanType,
-            icon: Icons.category_outlined,
+            label: 'EMI countdown',
+            value: dueLabel,
+            icon: Icons.timer_outlined,
+            color: finance.daysUntilEmi(loan) < 0
+                ? AppColors.coral
+                : AppColors.brass,
+          ),
+          FosMetricTile(
+            label: 'Next EMI date',
+            value: next,
+            icon: Icons.event_outlined,
+            color: AppColors.inkSoft,
+          ),
+          FosMetricTile(
+            label: 'Outstanding',
+            value: '₹${loan.outstandingAmount.toStringAsFixed(2)}',
+            icon: Icons.money_outlined,
+            color: AppColors.coral,
+          ),
+          FosMetricTile(
+            label: 'Monthly EMI',
+            value: '₹${loan.emi.toStringAsFixed(2)}',
+            icon: Icons.calendar_month_outlined,
             color: AppColors.brass,
           ),
+          const SizedBox(height: AppSpacing.md),
+          if (isActive) ...[
+            const FosSectionHeader(
+              title: 'Make a payment',
+              subtitle: 'Full EMI, partial, or extra amount anytime',
+            ),
+            FosSurface(
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _amountController,
+                    keyboardType: TextInputType.number,
+                    enabled: !_paying,
+                    decoration: const InputDecoration(
+                      labelText: 'Payment amount',
+                      prefixIcon: Icon(Icons.currency_rupee_rounded),
+                      helperText: 'Less than EMI = partial · More = EMI + extra',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  FosPrimaryButton(
+                    label: _paying ? 'Processing…' : 'Pay custom amount',
+                    icon: Icons.payments_outlined,
+                    onPressed: _paying ? null : () => _pay(fullEmi: false),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  FosSecondaryButton(
+                    label: 'Pay full EMI (₹${loan.emi.toStringAsFixed(0)})',
+                    icon: Icons.done_all_rounded,
+                    onPressed: _paying ? null : () => _pay(fullEmi: true),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  FosSecondaryButton(
+                    label: 'Pay from bank account',
+                    icon: Icons.account_balance_outlined,
+                    onPressed: _paying
+                        ? null
+                        : () async {
+                            final ok = await Navigator.push<bool>(
+                              context,
+                              fosRoute(
+                                PayEmiFromBankPage(
+                                  initialLoanIndex: widget.index,
+                                ),
+                              ),
+                            );
+                            if (ok != true || !mounted) return;
+                            final loans = _loanService.getLoans();
+                            if (widget.index >= loans.length) return;
+                            setState(() {
+                              loan = loans[widget.index];
+                              _amountController.text =
+                                  loan.emi.toStringAsFixed(2);
+                            });
+                          },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            FosSecondaryButton(
+              label: 'Send EMI reminder now',
+              icon: Icons.notifications_active_outlined,
+              onPressed: () async {
+                final result =
+                    await NotificationService.instance.showEmiReminder(
+                  loanName: loan.loanName,
+                  lenderName: loan.lenderName,
+                  amount: loan.emi,
+                  dueLabel: dueLabel,
+                );
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      result == NotifyResult.shown
+                          ? 'Reminder shown for ${loan.loanName} — $dueLabel. Check notification shade.'
+                          : (NotificationService.instance.lastMessage ??
+                              'Could not send reminder.'),
+                    ),
+                    duration: const Duration(seconds: 5),
+                  ),
+                );
+              },
+            ),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          const FosSectionHeader(title: 'Loan info'),
           FosMetricTile(
             label: 'Status',
             value: loan.status,
             icon: Icons.info_outline_rounded,
             color: isActive ? AppColors.mint : AppColors.coral,
+          ),
+          FosMetricTile(
+            label: 'Lender / company',
+            value: loan.lenderName,
+            icon: Icons.business_outlined,
+            color: AppColors.brass,
+          ),
+          FosMetricTile(
+            label: 'Loan type',
+            value: loan.loanType,
+            icon: Icons.category_outlined,
+            color: AppColors.brassDeep,
           ),
           FosMetricTile(
             label: 'Principal',
@@ -127,64 +299,16 @@ class LoanDetailsPage extends StatelessWidget {
             color: AppColors.brassDeep,
           ),
           FosMetricTile(
-            label: 'Tenure',
-            value: '${loan.tenureMonths} months',
-            icon: Icons.schedule_outlined,
-            color: AppColors.inkSoft,
-          ),
-          FosMetricTile(
-            label: 'Monthly EMI',
-            value: '₹${loan.emi.toStringAsFixed(2)}',
-            icon: Icons.calendar_month_outlined,
-            color: AppColors.brass,
-          ),
-          FosMetricTile(
-            label: 'Total charges',
-            value: '₹${loan.totalCharges.toStringAsFixed(2)}',
-            icon: Icons.receipt_long_outlined,
-            color: AppColors.coral,
-          ),
-          FosMetricTile(
-            label: 'Total interest',
-            value: '₹${loan.totalInterest.toStringAsFixed(2)}',
-            icon: Icons.trending_up_rounded,
-            color: AppColors.coral,
-          ),
-          FosMetricTile(
-            label: 'Total repayment',
-            value: '₹${loan.totalRepayment.toStringAsFixed(2)}',
-            icon: Icons.account_balance_wallet_outlined,
-            color: AppColors.inkSoft,
-          ),
-          FosMetricTile(
-            label: 'Outstanding principal',
-            value: '₹${loan.outstandingPrincipal.toStringAsFixed(2)}',
-            icon: Icons.account_balance_outlined,
-            color: AppColors.brassDeep,
-          ),
-          FosMetricTile(
-            label: 'Outstanding amount',
-            value: '₹${loan.outstandingAmount.toStringAsFixed(2)}',
-            icon: Icons.money_outlined,
-            color: AppColors.coral,
-          ),
-          FosMetricTile(
             label: 'Remaining months',
             value: '${loan.remainingMonths}',
             icon: Icons.hourglass_bottom_outlined,
             color: AppColors.brass,
           ),
           FosMetricTile(
-            label: 'EMI due day',
-            value: '${loan.emiDueDay}',
-            icon: Icons.event_outlined,
-            color: AppColors.inkSoft,
-          ),
-          FosMetricTile(
-            label: 'Description',
-            value: loan.description.isEmpty ? '-' : loan.description,
-            icon: Icons.notes_outlined,
-            color: AppColors.brass,
+            label: 'Outstanding principal',
+            value: '₹${loan.outstandingPrincipal.toStringAsFixed(2)}',
+            icon: Icons.account_balance_outlined,
+            color: AppColors.brassDeep,
           ),
           const SizedBox(height: AppSpacing.sm),
           FosSurface(
@@ -204,18 +328,18 @@ class LoanDetailsPage extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  '$paid / ${loan.tenureMonths} EMI paid',
+                  '$paid / ${loan.tenureMonths} EMI cycles recorded',
                   style: theme.textTheme.bodyMedium,
                 ),
               ],
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          const FosSectionHeader(title: 'Payment history'),
+          const FosSectionHeader(title: 'This loan’s payment history'),
           if (loan.paymentHistory.isEmpty)
             FosSurface(
               child: Text(
-                'No EMI payments yet',
+                'No payments yet',
                 style: theme.textTheme.bodyMedium,
               ),
             )
@@ -237,35 +361,12 @@ class LoanDetailsPage extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(height: AppSpacing.md),
-          FosPrimaryButton(
-            label: 'Pay EMI',
-            icon: Icons.payment_outlined,
+          const SizedBox(height: AppSpacing.sm),
+          FosSecondaryButton(
+            label: 'View all loans history',
+            icon: Icons.history_rounded,
             onPressed: () {
-              showDialog(
-                context: context,
-                builder: (dialogContext) {
-                  return AlertDialog(
-                    title: const Text('Pay EMI'),
-                    content: Text(
-                      'Pay EMI of ₹${loan.emi.toStringAsFixed(2)}?',
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(dialogContext),
-                        child: const Text('Cancel'),
-                      ),
-                      ElevatedButton(
-                        onPressed: () async {
-                          Navigator.pop(dialogContext);
-                          await payEmi(context);
-                        },
-                        child: const Text('Pay'),
-                      ),
-                    ],
-                  );
-                },
-              );
+              Navigator.push(context, fosRoute(LoanHistoryPage()));
             },
           ),
           const SizedBox(height: AppSpacing.lg),

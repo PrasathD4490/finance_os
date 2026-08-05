@@ -3,6 +3,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/fos_tone.dart';
 import '../../../../core/widgets/fos_scaffold.dart';
 import '../../../../core/widgets/fos_ui.dart';
 import '../../../../database/boxes/cash_wallet_box.dart';
@@ -81,6 +82,7 @@ class CashWalletPage extends StatelessWidget {
 
     return FosScaffold(
       title: 'Cash Wallet',
+      tone: FosTone.cash,
       body: !Hive.isBoxOpen('cash_wallet')
           ? const Center(
               child: Text('Cash wallet is not ready. Restart the app.'),

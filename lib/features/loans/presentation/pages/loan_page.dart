@@ -3,15 +3,18 @@ import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/fos_tone.dart';
 import '../../../../core/widgets/fos_scaffold.dart';
 import '../../../../core/widgets/fos_ui.dart';
 import '../../../../database/boxes/loan_box.dart';
 import '../../../../database/models/loan_model.dart';
+import '../../../../services/finance_service.dart';
 import '../../../../services/loan_service.dart';
 import '../../../../services/notification/notification_service.dart';
 import 'add_loan_page.dart';
 import 'edit_loan_page.dart';
 import 'loan_details_page.dart';
+import 'loan_history_page.dart';
 
 class LoanPage extends StatelessWidget {
   LoanPage({super.key});
@@ -32,6 +35,16 @@ class LoanPage extends StatelessWidget {
 
     return FosScaffold(
       title: 'Loans',
+      tone: FosTone.loans,
+      actions: [
+        IconButton(
+          tooltip: 'Payment history',
+          icon: const Icon(Icons.history_rounded),
+          onPressed: () {
+            Navigator.push(context, fosRoute(LoanHistoryPage()));
+          },
+        ),
+      ],
       floatingActionButton: FloatingActionButton(
         onPressed: () => openAddLoanPage(context),
         child: const Icon(Icons.add_rounded),
@@ -42,8 +55,13 @@ class LoanPage extends StatelessWidget {
           final List<LoanModel> loans = box.values.toList();
 
           if (loans.isEmpty) {
-            return Center(
-              child: Text('No loans added', style: theme.textTheme.titleMedium),
+            return FosEmptyState(
+              icon: Icons.account_balance_rounded,
+              title: 'No loans yet',
+              subtitle: 'Add a loan to track EMI, dues, and payments.',
+              color: AppColors.coral,
+              actionLabel: 'Add loan',
+              onAction: () => openAddLoanPage(context),
             );
           }
 
@@ -79,8 +97,18 @@ class LoanPage extends StatelessWidget {
                             'Outstanding ₹${loan.outstandingAmount.toStringAsFixed(2)}',
                             style: theme.textTheme.titleSmall,
                           ),
-                          Text('Next EMI day ${loan.emiDueDay}',
-                              style: theme.textTheme.bodySmall),
+                          const SizedBox(height: 4),
+                          Text(
+                            FinanceService().emiTickerLine(loan),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.coral,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            '₹${loan.emi.toStringAsFixed(2)} · ${FinanceService().emiDueLabel(loan)}',
+                            style: theme.textTheme.bodySmall,
+                          ),
                           const SizedBox(height: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -107,23 +135,31 @@ class LoanPage extends StatelessWidget {
                         IconButton(
                           icon: const Icon(Icons.notifications_active_outlined),
                           color: AppColors.brass,
-                          tooltip: 'Test EMI Reminder',
+                          tooltip: 'Send EMI reminder now',
                           onPressed: () async {
-                            await NotificationService.instance.showEmiReminder(
-                              loan.loanName,
-                              loan.emi,
+                            final finance = FinanceService();
+                            final due = finance.emiDueLabel(loan);
+                            final result =
+                                await NotificationService.instance
+                                    .showEmiReminder(
+                              loanName: loan.loanName,
+                              lenderName: loan.lenderName,
+                              amount: loan.emi,
+                              dueLabel: due,
                             );
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    NotificationService.instance.isEnabled
-                                        ? 'EMI reminder sent.'
-                                        : 'Notifications are disabled in Settings.',
-                                  ),
-                                ),
-                              );
-                            }
+                            if (!context.mounted) return;
+                            final msg = result == NotifyResult.shown
+                                ? 'Reminder shown now for ${loan.loanName} '
+                                    '(${loan.lenderName}) — $due. '
+                                    'Check the notification shade.'
+                                : (NotificationService.instance.lastMessage ??
+                                    'Could not send reminder.');
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(msg),
+                                duration: const Duration(seconds: 5),
+                              ),
+                            );
                           },
                         ),
                         IconButton(

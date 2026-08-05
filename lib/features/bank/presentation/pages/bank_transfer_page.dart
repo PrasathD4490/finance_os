@@ -18,7 +18,13 @@ class _BankTransferPageState extends State<BankTransferPage> {
   final BankAccountService bankService = BankAccountService();
   final TextEditingController amountController = TextEditingController();
   bool bankToCash = true;
-  int selectedBank = 0;
+  late int selectedBank;
+
+  @override
+  void initState() {
+    super.initState();
+    selectedBank = bankService.primaryIndex ?? 0;
+  }
 
   @override
   void dispose() {

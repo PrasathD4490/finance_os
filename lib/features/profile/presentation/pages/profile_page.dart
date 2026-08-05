@@ -2,12 +2,16 @@
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/fos_tone.dart';
+import '../../../../core/utils/time_greeting.dart';
 import '../../../../core/widgets/fos_scaffold.dart';
 import '../../../../core/widgets/fos_ui.dart';
+import '../../../../services/auth_service.dart';
 import '../../../bank/presentation/pages/bank_account_page.dart';
 import '../../../budget/presentation/pages/budget_page.dart';
 import '../../../cash/presentation/pages/cash_wallet_page.dart';
 import '../../../goals/presentation/pages/goal_page.dart';
+import '../../../khata/presentation/pages/khata_page.dart';
 import '../../../notifications/presentation/pages/notifications_page.dart';
 import '../../../settings/presentation/pages/settings_page.dart';
 import '../../../transactions/presentation/pages/transaction_page.dart';
@@ -50,9 +54,11 @@ class ProfilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final name = AuthService().greetingName;
 
     return FosScaffold(
       title: 'Finance Hub',
+      tone: FosTone.profile,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
@@ -75,7 +81,7 @@ class ProfilePage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Your vault',
+                        '${TimeGreeting.fromNow()}, $name',
                         style: theme.textTheme.headlineSmall?.copyWith(
                           color: Colors.white,
                         ),
@@ -101,7 +107,7 @@ class ProfilePage extends StatelessWidget {
             title: 'Bank Accounts',
             subtitle: 'Balances and transfers',
             color: AppColors.brassDeep,
-            onTap: () => Navigator.push(context, fosRoute(BankAccountPage())),
+            onTap: () => Navigator.push(context, fosRoute(const BankAccountPage())),
           ),
           _item(
             context: context,
@@ -110,6 +116,14 @@ class ProfilePage extends StatelessWidget {
             subtitle: 'Physical cash on hand',
             color: AppColors.brass,
             onTap: () => Navigator.push(context, fosRoute(CashWalletPage())),
+          ),
+          _item(
+            context: context,
+            icon: Icons.menu_book_rounded,
+            title: 'Khata book',
+            subtitle: 'Friends give & take',
+            color: AppColors.mint,
+            onTap: () => Navigator.push(context, fosRoute(const KhataPage())),
           ),
           _item(
             context: context,
