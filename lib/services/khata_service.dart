@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 /// Friend lend/borrow ledger (Khata). Stored as maps — no Hive codegen.
