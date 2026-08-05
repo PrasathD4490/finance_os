@@ -9,7 +9,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:256299881478:android:9ec908138a79cbc3849f87",
         "android_client_info": {
-          "package_name": "com.example.finance_os"
+          "package_name": "com.prasath.finance_os"
         }
       },
       "oauth_client": [
@@ -17,7 +17,7 @@
           "client_id": "256299881478-l2upqccfrc6v0rp34qktnr18nuk1qtjv.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.example.finance_os",
+            "package_name": "com.prasath.finance_os",
             "certificate_hash": "7b0a7c603bcdf24e9d0c47d946c18d695917dc8d"
           }
         },

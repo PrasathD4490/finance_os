@@ -58,7 +58,8 @@ class LoanPage extends StatelessWidget {
             return FosEmptyState(
               icon: Icons.account_balance_rounded,
               title: 'No loans yet',
-              subtitle: 'Add a loan to track EMI, dues, and payments.',
+              subtitle:
+                  'Track EMI, custom payments, and due dates in one place.',
               color: AppColors.coral,
               actionLabel: 'Add loan',
               onAction: () => openAddLoanPage(context),

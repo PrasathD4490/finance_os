@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'app.dart';
 import 'database/database_service.dart';
 import 'firebase_options.dart';
+import 'services/home_widget_service.dart';
 import 'services/notification/notification_service.dart';
 
 Future<void> main() async {
@@ -21,6 +22,10 @@ Future<void> main() async {
   await DatabaseService.initialize();
 
   await NotificationService.instance.initialize();
+
+  // Fire-and-forget home widget sync (Android).
+  // ignore: unawaited_futures
+  HomeWidgetService.instance.update();
 
   runApp(const FinanceOSApp());
 }

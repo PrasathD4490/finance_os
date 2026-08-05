@@ -11,6 +11,7 @@ import '../../../../core/widgets/fos_ui.dart';
 import '../../../../database/boxes/loan_box.dart';
 import '../../../../services/finance_service.dart';
 import '../../../loans/presentation/pages/loan_details_page.dart';
+import 'emi_calendar_page.dart';
 
 class EMIPage extends StatefulWidget {
   const EMIPage({super.key});
@@ -73,6 +74,15 @@ class _EMIPageState extends State<EMIPage> {
     return FosScaffold(
       title: 'EMI',
       tone: FosTone.emi,
+      actions: [
+        IconButton(
+          tooltip: 'EMI calendar',
+          icon: const Icon(Icons.calendar_month_outlined),
+          onPressed: () {
+            Navigator.push(context, fosRoute(const EmiCalendarPage()));
+          },
+        ),
+      ],
       body: ValueListenableBuilder(
         valueListenable: LoanBox.box.listenable(),
         builder: (context, box, _) {

@@ -145,13 +145,33 @@ class _LoginPageState extends State<LoginPage>
             child: ListView(
               padding: const EdgeInsets.fromLTRB(24, 36, 24, 24),
               children: [
-                Text(
-                  'FinanceOS',
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    color: isDark ? AppColors.brass : AppColors.ink,
-                  ),
+                Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.brass.withValues(alpha: 0.2),
+                        border: Border.all(color: AppColors.brass),
+                      ),
+                      child: Icon(
+                        Icons.account_balance_rounded,
+                        color: isDark ? AppColors.brass : AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        'FinanceOS',
+                        style: theme.textTheme.displaySmall?.copyWith(
+                          color: isDark ? Colors.white : AppColors.ink,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 18),
                 Text(
                   greeting,
                   style: theme.textTheme.headlineSmall?.copyWith(
@@ -180,7 +200,7 @@ class _LoginPageState extends State<LoginPage>
                       Text('Welcome back', style: theme.textTheme.headlineSmall),
                       const SizedBox(height: 6),
                       Text(
-                        'Sign in with email, then unlock with MPIN next time.',
+                        'Sign in with email. Use Profile → edit name so greetings show your name — not your email.',
                         style: theme.textTheme.bodyMedium,
                       ),
                       const SizedBox(height: AppSpacing.lg),

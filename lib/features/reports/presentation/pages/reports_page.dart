@@ -5,6 +5,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/fos_scaffold.dart';
 import '../../../../core/widgets/fos_ui.dart';
 import '../../../../services/report_service.dart';
+import '../../../emi/presentation/pages/emi_calendar_page.dart';
 import '../widgets/income_expense_chart.dart';
 import 'export_report_page.dart';
 
@@ -72,7 +73,18 @@ class ReportsPage extends StatelessWidget {
             label: 'Export reports',
             icon: Icons.download_rounded,
             onPressed: () {
-              Navigator.push(context, fosRoute(ExportReportPage()));
+              Navigator.push(context, fosRoute(const ExportReportPage()));
+            },
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          FosSecondaryButton(
+            label: 'EMI calendar',
+            icon: Icons.calendar_month_outlined,
+            onPressed: () {
+              Navigator.push(
+                context,
+                fosRoute(const EmiCalendarPage()),
+              );
             },
           ),
         ],

@@ -4,6 +4,7 @@ import '../database/boxes/loan_box.dart';
 import '../database/boxes/stock_box.dart';
 import '../database/boxes/transaction_box.dart';
 import '../database/models/loan_model.dart';
+import '../database/models/transaction_model.dart';
 
 class FinanceService {
   DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -30,6 +31,57 @@ class FinanceService {
         .toList();
     loans.sort((a, b) => a.nextEmiDate.compareTo(b.nextEmiDate));
     return loans;
+  }
+
+  /// EMIs whose next due falls in [year]/[month] (1–12).
+  List<LoanModel> getEmisForMonth(int year, int month) {
+    return getUpcomingEmis()
+        .where(
+          (l) => l.nextEmiDate.year == year && l.nextEmiDate.month == month,
+        )
+        .toList();
+  }
+
+  /// Map day-of-month → loans due that day in the month.
+  Map<int, List<LoanModel>> getEmiCalendarDays(int year, int month) {
+    final map = <int, List<LoanModel>>{};
+    for (final loan in getEmisForMonth(year, month)) {
+      final day = loan.nextEmiDate.day;
+      map.putIfAbsent(day, () => []).add(loan);
+    }
+    return map;
+  }
+
+  double monthIncome(int year, int month) {
+    var total = 0.0;
+    for (final t in TransactionBox.box.values) {
+      if (t.isIncome && t.date.year == year && t.date.month == month) {
+        total += t.amount;
+      }
+    }
+    return total;
+  }
+
+  double monthExpense(int year, int month) {
+    var total = 0.0;
+    for (final t in TransactionBox.box.values) {
+      if (!t.isIncome && t.date.year == year && t.date.month == month) {
+        total += t.amount;
+      }
+    }
+    return total;
+  }
+
+  List<TransactionModel> getMonthTransactions(int year, int month) {
+    return TransactionBox.box.values
+        .where((t) => t.date.year == year && t.date.month == month)
+        .toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+  }
+
+  LoanModel? get nextEmi {
+    final list = getUpcomingEmis();
+    return list.isEmpty ? null : list.first;
   }
 
   String emiTickerLine(LoanModel loan) {

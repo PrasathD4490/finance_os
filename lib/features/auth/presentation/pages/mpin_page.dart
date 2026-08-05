@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/time_greeting.dart';
-import '../../../../core/widgets/fos_ui.dart';
+import '../../../../services/auth_service.dart';
 import '../../../../services/mpin_service.dart';
 
 enum MpinMode { unlock, setup, change }
@@ -23,7 +23,8 @@ class MpinPage extends StatefulWidget {
   State<MpinPage> createState() => _MpinPageState();
 }
 
-class _MpinPageState extends State<MpinPage> {
+class _MpinPageState extends State<MpinPage>
+    with SingleTickerProviderStateMixin {
   final MpinService _mpin = MpinService.instance;
   String _pin = '';
   String _confirmPin = '';
@@ -31,6 +32,22 @@ class _MpinPageState extends State<MpinPage> {
   bool _confirming = false;
   bool _awaitingNew = false;
   String? _error;
+  late final AnimationController _shake;
+
+  @override
+  void initState() {
+    super.initState();
+    _shake = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
+  }
+
+  @override
+  void dispose() {
+    _shake.dispose();
+    super.dispose();
+  }
 
   String get _title {
     switch (widget.mode) {
@@ -47,7 +64,8 @@ class _MpinPageState extends State<MpinPage> {
   String get _subtitle {
     switch (widget.mode) {
       case MpinMode.unlock:
-        return 'Enter your 4-digit MPIN to unlock FinanceOS';
+        final name = AuthService().greetingName;
+        return 'Welcome back, $name — enter your 4-digit MPIN';
       case MpinMode.setup:
         return _confirming
             ? 'Re-enter the same 4 digits'
@@ -75,10 +93,20 @@ class _MpinPageState extends State<MpinPage> {
 
   void _onBackspace() {
     if (_pin.isEmpty) return;
+    HapticFeedback.lightImpact();
     setState(() {
       _error = null;
       _pin = _pin.substring(0, _pin.length - 1);
     });
+  }
+
+  Future<void> _fail(String message) async {
+    HapticFeedback.heavyImpact();
+    setState(() {
+      _error = message;
+      _pin = '';
+    });
+    await _shake.forward(from: 0);
   }
 
   Future<void> _submit() async {
@@ -90,10 +118,7 @@ class _MpinPageState extends State<MpinPage> {
           if (_mpin.tryUnlock(pin)) {
             widget.onSuccess?.call();
           } else {
-            setState(() {
-              _error = 'Incorrect MPIN';
-              _pin = '';
-            });
+            await _fail('Incorrect MPIN');
           }
           break;
 
@@ -108,11 +133,10 @@ class _MpinPageState extends State<MpinPage> {
           }
           if (pin != _confirmPin) {
             setState(() {
-              _error = 'MPINs do not match';
               _confirming = false;
               _confirmPin = '';
-              _pin = '';
             });
+            await _fail('MPINs do not match');
             return;
           }
           await _mpin.setMpin(pin);
@@ -124,10 +148,7 @@ class _MpinPageState extends State<MpinPage> {
         case MpinMode.change:
           if (!_awaitingNew) {
             if (!_mpin.verify(pin)) {
-              setState(() {
-                _error = 'Incorrect MPIN';
-                _pin = '';
-              });
+              await _fail('Incorrect MPIN');
               return;
             }
             setState(() {
@@ -147,11 +168,10 @@ class _MpinPageState extends State<MpinPage> {
           }
           if (pin != _confirmPin) {
             setState(() {
-              _error = 'MPINs do not match';
               _confirming = false;
               _confirmPin = '';
-              _pin = '';
             });
+            await _fail('MPINs do not match');
             return;
           }
           await _mpin.changeMpin(currentPin: _currentPin, newPin: pin);
@@ -164,99 +184,136 @@ class _MpinPageState extends State<MpinPage> {
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = e.toString().replaceFirst('Exception: ', '');
-        _pin = '';
-      });
+      await _fail(e.toString().replaceFirst('Exception: ', ''));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final shakeOffset = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 0, end: -10), weight: 1),
+      TweenSequenceItem(tween: Tween(begin: -10, end: 10), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: 10, end: -8), weight: 2),
+      TweenSequenceItem(tween: Tween(begin: -8, end: 0), weight: 1),
+    ]).animate(CurvedAnimation(parent: _shake, curve: Curves.easeInOut));
 
     return Scaffold(
       body: DecoratedBox(
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? const [AppColors.darkCanvas, AppColors.inkSoft]
-                : const [AppColors.mist, AppColors.cream, Color(0xFFE8F0EA)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              AppColors.ink,
+              Color(0xFF14352C),
+              Color(0xFF0E241F),
+            ],
           ),
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
             child: Column(
               children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'FinanceOS',
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: isDark ? AppColors.brass : AppColors.ink,
-                    ),
-                  ),
-                ),
-                if (widget.mode == MpinMode.unlock) ...[
-                  const SizedBox(height: 4),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      TimeGreeting.subtitle(),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: isDark ? AppColors.darkMuted : AppColors.muted,
+                Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.brass.withValues(alpha: 0.18),
+                        border: Border.all(
+                          color: AppColors.brass.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.account_balance_rounded,
+                        color: AppColors.brass,
+                        size: 22,
                       ),
                     ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'FinanceOS',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const Spacer(flex: 2),
+                Text(
+                  _title,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: Colors.white,
                   ),
-                ],
-                const Spacer(),
-                Text(_title, style: theme.textTheme.headlineSmall),
-                const SizedBox(height: 8),
+                ),
+                const SizedBox(height: 10),
                 Text(
                   _subtitle,
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: isDark ? AppColors.darkMuted : AppColors.muted,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: Colors.white70,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(4, (i) {
-                    final filled = i < _pin.length;
-                    return Container(
-                      width: 14,
-                      height: 14,
-                      margin: const EdgeInsets.symmetric(horizontal: 8),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: filled
-                            ? AppColors.brass
-                            : Colors.transparent,
-                        border: Border.all(
+                const SizedBox(height: 36),
+                AnimatedBuilder(
+                  animation: shakeOffset,
+                  builder: (context, child) {
+                    return Transform.translate(
+                      offset: Offset(shakeOffset.value, 0),
+                      child: child,
+                    );
+                  },
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(4, (i) {
+                      final filled = i < _pin.length;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        width: filled ? 18 : 16,
+                        height: filled ? 18 : 16,
+                        margin: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
                           color: filled
                               ? AppColors.brass
-                              : (isDark ? AppColors.darkLine : AppColors.line),
-                          width: 2,
+                              : Colors.white.withValues(alpha: 0.08),
+                          border: Border.all(
+                            color: filled
+                                ? AppColors.brass
+                                : Colors.white.withValues(alpha: 0.35),
+                            width: 2,
+                          ),
+                          boxShadow: filled
+                              ? [
+                                  BoxShadow(
+                                    color: AppColors.brass
+                                        .withValues(alpha: 0.45),
+                                    blurRadius: 12,
+                                  ),
+                                ]
+                              : null,
                         ),
-                      ),
-                    );
-                  }),
+                      );
+                    }),
+                  ),
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: AppSpacing.md),
                   Text(
                     _error!,
-                    style: theme.textTheme.bodyMedium?.copyWith(
+                    style: theme.textTheme.titleSmall?.copyWith(
                       color: AppColors.coral,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
-                const Spacer(),
+                const Spacer(flex: 3),
                 _Keypad(
                   onDigit: _onDigit,
                   onBackspace: _onBackspace,
@@ -292,7 +349,7 @@ class _Keypad extends StatelessWidget {
     return Column(
       children: keys.map((row) {
         return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: 12),
           child: Row(
             children: row.map((key) {
               if (key.isEmpty) {
@@ -302,22 +359,35 @@ class _Keypad extends StatelessWidget {
               return Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: FosSurface(
-                    onTap: () {
-                      if (isBack) {
-                        onBackspace();
-                      } else {
-                        onDigit(key);
-                      }
-                    },
-                    padding: const EdgeInsets.symmetric(vertical: 18),
-                    child: Center(
-                      child: isBack
-                          ? const Icon(Icons.backspace_outlined)
-                          : Text(
-                              key,
-                              style: Theme.of(context).textTheme.headlineSmall,
-                            ),
+                  child: Material(
+                    color: Colors.white.withValues(alpha: 0.07),
+                    borderRadius: BorderRadius.circular(18),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () {
+                        if (isBack) {
+                          onBackspace();
+                        } else {
+                          onDigit(key);
+                        }
+                      },
+                      child: SizedBox(
+                        height: 64,
+                        child: Center(
+                          child: isBack
+                              ? const Icon(
+                                  Icons.backspace_outlined,
+                                  color: Colors.white,
+                                )
+                              : Text(
+                                  key,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(color: Colors.white),
+                                ),
+                        ),
+                      ),
                     ),
                   ),
                 ),

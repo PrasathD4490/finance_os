@@ -19,10 +19,12 @@ import '../../../../services/khata_service.dart';
 import '../../../../services/notification/notification_service.dart';
 import '../../../bank/presentation/pages/bank_account_page.dart';
 import '../../../cash/presentation/pages/cash_wallet_page.dart';
+import '../../../emi/presentation/pages/emi_calendar_page.dart';
 import '../../../emi/presentation/pages/emi_page.dart';
 import '../../../khata/presentation/pages/khata_page.dart';
 import '../../../loans/presentation/pages/loan_details_page.dart';
 import '../../../loans/presentation/pages/loan_page.dart';
+import '../../../reports/presentation/pages/export_report_page.dart';
 import '../../../reports/presentation/pages/reports_page.dart';
 import '../../../stocks/presentation/pages/stock_page.dart';
 import '../../../transactions/presentation/pages/transaction_page.dart';
@@ -250,6 +252,29 @@ class DashboardPage extends StatelessWidget {
                     color: AppColors.brassDeep,
                     onTap: () =>
                         Navigator.push(context, fosRoute(ReportsPage())),
+                  ),
+                  QuickActionButton(
+                    icon: Icons.calendar_month_outlined,
+                    label: 'EMI cal',
+                    color: AppColors.brass,
+                    onTap: () => Navigator.push(
+                      context,
+                      fosRoute(const EmiCalendarPage()),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  QuickActionButton(
+                    icon: Icons.picture_as_pdf_outlined,
+                    label: 'Statement',
+                    color: AppColors.inkSoft,
+                    onTap: () => Navigator.push(
+                      context,
+                      fosRoute(const ExportReportPage()),
+                    ),
                   ),
                   const Expanded(child: SizedBox()),
                 ],

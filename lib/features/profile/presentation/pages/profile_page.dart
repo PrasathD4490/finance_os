@@ -16,8 +16,15 @@ import '../../../notifications/presentation/pages/notifications_page.dart';
 import '../../../settings/presentation/pages/settings_page.dart';
 import '../../../transactions/presentation/pages/transaction_page.dart';
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  final _auth = AuthService();
 
   Widget _item({
     required BuildContext context,
@@ -50,11 +57,84 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
+  Future<void> _editName() async {
+    final existing = _auth.currentUser?.displayName?.trim() ?? '';
+    final controller = TextEditingController(text: existing);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Your name'),
+        content: TextField(
+          controller: controller,
+          textCapitalization: TextCapitalization.words,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Display name',
+            hintText: 'How should we greet you?',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) {
+      controller.dispose();
+      return;
+    }
+    try {
+      await _auth.updateDisplayName(controller.text);
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Name updated.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      controller.dispose();
+    }
+  }
+
+  Future<void> _logout() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text(
+          'You will need email and MPIN (if enabled) to get back in.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _auth.logout();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final name = AuthService().greetingName;
+    final name = _auth.greetingName;
 
     return FosScaffold(
       title: 'Finance Hub',
@@ -64,6 +144,7 @@ class ProfilePage extends StatelessWidget {
         children: [
           FosSurface(
             emphasized: true,
+            onTap: _editName,
             child: Row(
               children: [
                 Container(
@@ -88,7 +169,7 @@ class ProfilePage extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Accounts, goals, and preferences',
+                        'Tap to edit your display name',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: Colors.white70,
                         ),
@@ -96,6 +177,7 @@ class ProfilePage extends StatelessWidget {
                     ],
                   ),
                 ),
+                const Icon(Icons.edit_outlined, color: Colors.white70, size: 20),
               ],
             ),
           ),
@@ -107,7 +189,8 @@ class ProfilePage extends StatelessWidget {
             title: 'Bank Accounts',
             subtitle: 'Balances and transfers',
             color: AppColors.brassDeep,
-            onTap: () => Navigator.push(context, fosRoute(const BankAccountPage())),
+            onTap: () =>
+                Navigator.push(context, fosRoute(const BankAccountPage())),
           ),
           _item(
             context: context,
@@ -169,6 +252,12 @@ class ProfilePage extends StatelessWidget {
             color: AppColors.muted,
             onTap: () =>
                 Navigator.push(context, fosRoute(const SettingsPage())),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          FosSecondaryButton(
+            label: 'Log out',
+            icon: Icons.logout_rounded,
+            onPressed: _logout,
           ),
         ],
       ),

@@ -1,8 +1,10 @@
 ﻿import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/fos_scaffold.dart';
 import '../../../../core/widgets/fos_ui.dart';
+import '../../../../services/auth_service.dart';
 import '../../../../services/mpin_service.dart';
 import '../../../../services/notification/notification_service.dart';
 import '../../../../services/theme_service.dart';
@@ -19,6 +21,7 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   final ThemeService themeService = ThemeService.instance;
   final MpinService mpin = MpinService.instance;
+  final AuthService auth = AuthService();
   bool notificationsEnabled = true;
 
   @override
@@ -71,6 +74,30 @@ class _SettingsPageState extends State<SettingsPage> {
         SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
       );
     }
+  }
+
+  Future<void> _logout() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text(
+          'You will need email and MPIN (if enabled) to get back in.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await auth.logout();
   }
 
   @override
@@ -209,6 +236,19 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              FosSecondaryButton(
+                label: 'Log out',
+                icon: Icons.logout_rounded,
+                onPressed: _logout,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'App id is com.prasath.finance_os (not com.example) to reduce bank-app sideload flags.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.muted,
+                    ),
               ),
             ],
           ),

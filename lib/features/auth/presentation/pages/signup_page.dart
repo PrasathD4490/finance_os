@@ -13,13 +13,23 @@ class SignupPage extends StatefulWidget {
 }
 
 class _SignupPageState extends State<SignupPage> {
+  final nameController = TextEditingController();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   final AuthService auth = AuthService();
+  bool _busy = false;
 
   Future<void> signup() async {
+    final name = nameController.text.trim();
     final email = emailController.text.trim();
     final password = passwordController.text;
+
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter your name.')),
+      );
+      return;
+    }
 
     if (email.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -43,8 +53,13 @@ class _SignupPageState extends State<SignupPage> {
       return;
     }
 
+    setState(() => _busy = true);
     try {
-      await auth.signUp(email: email, password: password);
+      await auth.signUp(
+        email: email,
+        password: password,
+        displayName: name,
+      );
       if (!mounted) return;
       Navigator.pop(context);
     } catch (e) {
@@ -52,11 +67,14 @@ class _SignupPageState extends State<SignupPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString())),
       );
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   @override
   void dispose() {
+    nameController.dispose();
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
@@ -77,10 +95,20 @@ class _SignupPageState extends State<SignupPage> {
                 Text('Join FinanceOS', style: theme.textTheme.headlineSmall),
                 const SizedBox(height: 6),
                 Text(
-                  'Set up your private money vault.',
+                  'Tell us your name — greetings will use it.',
                   style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: AppSpacing.lg),
+                TextField(
+                  controller: nameController,
+                  textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.name],
+                  decoration: const InputDecoration(
+                    labelText: 'Your name',
+                    prefixIcon: Icon(Icons.person_outline_rounded),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
                 TextField(
                   controller: emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -101,7 +129,10 @@ class _SignupPageState extends State<SignupPage> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                FosPrimaryButton(label: 'Create account', onPressed: signup),
+                FosPrimaryButton(
+                  label: _busy ? 'Creating…' : 'Create account',
+                  onPressed: _busy ? null : signup,
+                ),
               ],
             ),
           ),

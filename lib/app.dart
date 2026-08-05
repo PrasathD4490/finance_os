@@ -3,6 +3,7 @@
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/pages/auth_wrapper.dart';
 import 'features/navigation/presentation/pages/home_page.dart';
+import 'services/home_widget_service.dart';
 import 'services/mpin_service.dart';
 import 'services/theme_service.dart';
 
@@ -32,6 +33,10 @@ class _FinanceOSAppState extends State<FinanceOSApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // ignore: unawaited_futures
+      HomeWidgetService.instance.update();
+    }
     if (state == AppLifecycleState.paused) {
       if (_mpin.isEnabled && _mpin.hasMpin) {
         _mpin.lock();

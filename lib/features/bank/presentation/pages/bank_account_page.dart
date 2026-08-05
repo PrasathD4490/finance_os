@@ -38,6 +38,30 @@ class _BankAccountPageState extends State<BankAccountPage> {
   }
 
   Future<void> deleteAccount(int index) async {
+    final accounts = _service.getAccounts();
+    if (index < 0 || index >= accounts.length) return;
+    final name = accounts[index].bankName;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete bank account?'),
+        content: Text(
+          'Remove $name? This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
     await _service.deleteAccount(index);
   }
 

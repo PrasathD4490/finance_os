@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.finance_os"
+    namespace = "com.prasath.finance_os"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -22,7 +22,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.finance_os"
+        applicationId = "com.prasath.finance_os"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

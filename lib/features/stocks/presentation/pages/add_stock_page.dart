@@ -20,8 +20,11 @@ class _AddStockPageState extends State<AddStockPage> {
   final buyPriceController = TextEditingController();
   final currentPriceController = TextEditingController();
   final StockService _stockService = StockService();
+  bool _saving = false;
 
   Future<void> saveStock() async {
+    if (_saving) return;
+
     final company = companyController.text.trim();
     final symbol = symbolController.text.trim();
     final quantity = int.tryParse(quantityController.text) ?? 0;
@@ -40,17 +43,26 @@ class _AddStockPageState extends State<AddStockPage> {
       return;
     }
 
-    await _stockService.addStock(
-      StockModel(
-        company: company,
-        symbol: symbol,
-        quantity: quantity,
-        buyPrice: buyPrice,
-        currentPrice: currentPrice,
-      ),
-    );
-
-    if (mounted) Navigator.pop(context, true);
+    setState(() => _saving = true);
+    try {
+      await _stockService.addStock(
+        StockModel(
+          company: company,
+          symbol: symbol,
+          quantity: quantity,
+          buyPrice: buyPrice,
+          currentPrice: currentPrice,
+        ),
+      );
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+      setState(() => _saving = false);
+    }
   }
 
   @override
@@ -75,12 +87,14 @@ class _AddStockPageState extends State<AddStockPage> {
               children: [
                 TextField(
                   controller: companyController,
+                  enabled: !_saving,
                   decoration:
                       const InputDecoration(labelText: 'Company name'),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 TextField(
                   controller: symbolController,
+                  enabled: !_saving,
                   textCapitalization: TextCapitalization.characters,
                   decoration: const InputDecoration(
                     labelText: 'Stock symbol',
@@ -91,24 +105,30 @@ class _AddStockPageState extends State<AddStockPage> {
                 const SizedBox(height: AppSpacing.md),
                 TextField(
                   controller: quantityController,
+                  enabled: !_saving,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(labelText: 'Quantity'),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 TextField(
                   controller: buyPriceController,
+                  enabled: !_saving,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(labelText: 'Buy price'),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 TextField(
                   controller: currentPriceController,
+                  enabled: !_saving,
                   keyboardType: TextInputType.number,
                   decoration:
                       const InputDecoration(labelText: 'Current price'),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                FosPrimaryButton(label: 'Save stock', onPressed: saveStock),
+                FosPrimaryButton(
+                  label: _saving ? 'Saving…' : 'Save stock',
+                  onPressed: _saving ? null : saveStock,
+                ),
               ],
             ),
           ),

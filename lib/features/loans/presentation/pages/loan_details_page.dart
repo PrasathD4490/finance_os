@@ -7,6 +7,7 @@ import '../../../../core/widgets/fos_scaffold.dart';
 import '../../../../core/widgets/fos_ui.dart';
 import '../../../../database/models/loan_model.dart';
 import '../../../../services/finance_service.dart';
+import '../../../../services/home_widget_service.dart';
 import '../../../../services/loan_service.dart';
 import '../../../../services/notification/notification_service.dart';
 import '../../../bank/presentation/pages/pay_emi_from_bank_page.dart';
@@ -57,6 +58,36 @@ class _LoanDetailsPageState extends State<LoanDetailsPage> {
       return;
     }
 
+    final preview = _loanService.previewPayment(loan: loan, amount: amount);
+    final needsConfirm = !fullEmi || (amount - loan.emi).abs() > 0.009;
+
+    if (needsConfirm) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Confirm payment'),
+          content: Text(
+            'Pay ₹${preview['applied']!.toStringAsFixed(2)}?\n\n'
+            'Monthly EMI stays ₹${loan.emi.toStringAsFixed(2)}.\n'
+            'Outstanding → ₹${preview['outstanding']!.toStringAsFixed(2)}\n'
+            'Remaining months → ${preview['remainingMonths']!.toInt()}'
+            '${preview['outstanding']! <= 0 ? '\n\nThis will close the loan.' : ''}',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Confirm & pay'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+
     setState(() => _paying = true);
     try {
       final updated = await _loanService.applyPayment(
@@ -69,11 +100,13 @@ class _LoanDetailsPageState extends State<LoanDetailsPage> {
         loan = updated;
         _amountController.text = updated.emi.toStringAsFixed(2);
       });
+      // ignore: unawaited_futures
+      HomeWidgetService.instance.update();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             'Paid ₹${amount.toStringAsFixed(2)} on ${loan.loanName}. '
-            'History updated.',
+            '${updated.status == 'Closed' ? 'Loan closed.' : 'Remaining ${updated.remainingMonths} months.'}',
           ),
         ),
       );

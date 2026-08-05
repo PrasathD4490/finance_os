@@ -29,11 +29,18 @@ class AuthService {
   Future<UserCredential> signUp({
     required String email,
     required String password,
-  }) {
-    return _auth.createUserWithEmailAndPassword(
+    String? displayName,
+  }) async {
+    final cred = await _auth.createUserWithEmailAndPassword(
       email: email,
       password: password,
     );
+    final name = displayName?.trim();
+    if (name != null && name.isNotEmpty) {
+      await cred.user?.updateDisplayName(name);
+      await cred.user?.reload();
+    }
+    return cred;
   }
 
   Future<UserCredential> login({
@@ -46,11 +53,23 @@ class AuthService {
     );
   }
 
+  Future<void> updateDisplayName(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw Exception('Enter your name.');
+    }
+    final user = currentUser;
+    if (user == null) {
+      throw Exception('Please sign in first.');
+    }
+    await user.updateDisplayName(trimmed);
+    await user.reload();
+  }
+
   Future<void> logout() async {
     MpinService.instance.lock();
     await _auth.signOut();
   }
-
 
   Future<void> resetPassword(String email) {
     return _auth.sendPasswordResetEmail(

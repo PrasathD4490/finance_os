@@ -24,7 +24,32 @@ class LoanService {
     await _local.deleteLoan(index);
   }
 
+  /// Preview how a payment changes outstanding / remaining months (EMI fixed).
+  Map<String, double> previewPayment({
+    required LoanModel loan,
+    required double amount,
+  }) {
+    final applied =
+        amount > loan.outstandingAmount ? loan.outstandingAmount : amount;
+    var outstanding = loan.outstandingAmount - applied;
+    if (outstanding < 0.01) outstanding = 0;
+
+    var remainingMonths = 0;
+    if (outstanding > 0 && loan.emi > 0) {
+      remainingMonths = (outstanding / loan.emi).ceil();
+      if (remainingMonths < 1) remainingMonths = 1;
+    }
+
+    return {
+      'applied': applied,
+      'outstanding': outstanding,
+      'remainingMonths': remainingMonths.toDouble(),
+      'emi': loan.emi,
+    };
+  }
+
   /// Apply any payment: partial, full EMI, or extra.
+  /// Keeps EMI fixed; recalculates remaining months from outstanding.
   Future<LoanModel> applyPayment({
     required int index,
     required LoanModel loan,
@@ -44,39 +69,43 @@ class LoanService {
     var outstandingPrincipal =
         (loan.outstandingPrincipal - applied).clamp(0.0, double.infinity);
     var principalPaid = loan.principalPaid + applied;
-    var remainingMonths = loan.remainingMonths;
     var nextEmiDate = loan.nextEmiDate;
 
     var kind = 'Custom payment';
-    var cycles = 0;
     if (loan.emi > 0) {
-      cycles = (applied / loan.emi).floor();
-      if (cycles > remainingMonths) cycles = remainingMonths;
-      if (cycles > 0) {
-        remainingMonths -= cycles;
-        for (var i = 0; i < cycles; i++) {
-          nextEmiDate = DateTime(
-            nextEmiDate.year,
-            nextEmiDate.month + 1,
-            nextEmiDate.day,
-          );
-        }
-      }
-      if (applied >= loan.emi && applied < loan.emi * 2 && cycles == 1) {
+      if (applied >= loan.emi && applied < loan.emi * 2) {
         kind = applied > loan.emi ? 'Full EMI + extra' : 'Full EMI';
-      } else if (cycles > 1) {
-        kind = '$cycles EMI cycles';
+        nextEmiDate = DateTime(
+          nextEmiDate.year,
+          nextEmiDate.month + 1,
+          nextEmiDate.day,
+        );
       } else if (applied < loan.emi) {
         kind = 'Partial payment';
       } else if (applied > loan.emi) {
-        kind = 'Extra / advance payment';
+        final cycles = (applied / loan.emi).floor();
+        kind = cycles > 1
+            ? '$cycles EMI cycles / advance'
+            : 'Extra / advance payment';
+        final advance = cycles.clamp(1, 120);
+        nextEmiDate = DateTime(
+          nextEmiDate.year,
+          nextEmiDate.month + advance,
+          nextEmiDate.day,
+        );
       }
     }
 
+    var remainingMonths = 0;
     if (outstandingAmount < 0.01) {
       outstandingAmount = 0;
       outstandingPrincipal = 0;
       remainingMonths = 0;
+    } else if (loan.emi > 0) {
+      remainingMonths = (outstandingAmount / loan.emi).ceil();
+      if (remainingMonths < 1) remainingMonths = 1;
+    } else {
+      remainingMonths = loan.remainingMonths;
     }
 
     final now = DateTime.now();
