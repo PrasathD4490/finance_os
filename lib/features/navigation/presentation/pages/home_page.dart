@@ -1,12 +1,11 @@
 ﻿import 'package:flutter/material.dart';
-
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/fos_tone.dart';
-import '../../../dashboard/presentation/pages/dashboard_page.dart';
-import '../../../loans/presentation/pages/loan_page.dart';
-import '../../../emi/presentation/pages/emi_page.dart';
-import '../../../stocks/presentation/pages/stock_page.dart';
-import '../../../profile/presentation/pages/profile_page.dart';
+import 'package:finance_os/core/theme/app_colors.dart';
+import 'package:finance_os/core/theme/fos_tone.dart';
+import 'package:finance_os/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:finance_os/features/emi/presentation/pages/emi_page.dart';
+import 'package:finance_os/features/loans/presentation/pages/loan_page.dart';
+import 'package:finance_os/features/profile/presentation/pages/profile_page.dart';
+import 'package:finance_os/features/stocks/presentation/pages/stock_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -48,8 +47,10 @@ class _HomePageState extends State<HomePage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
+      extendBody: true,
+      backgroundColor: Colors.transparent,
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 280),
+        duration: const Duration(milliseconds: 320),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
         transitionBuilder: (child, animation) {
@@ -57,7 +58,7 @@ class _HomePageState extends State<HomePage> {
             opacity: animation,
             child: SlideTransition(
               position: Tween<Offset>(
-                begin: const Offset(0.02, 0.03),
+                begin: const Offset(0, 0.04),
                 end: Offset.zero,
               ).animate(animation),
               child: child,
@@ -69,61 +70,132 @@ class _HomePageState extends State<HomePage> {
           child: _pageForIndex(selectedIndex),
         ),
       ),
-      bottomNavigationBar: NavigationBarTheme(
-        data: NavigationBarThemeData(
-          indicatorColor: tone.accent.withValues(alpha: isDark ? 0.28 : 0.18),
-          labelTextStyle: WidgetStateProperty.resolveWith((states) {
-            final selected = states.contains(WidgetState.selected);
-            return TextStyle(
-              fontSize: 12,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected
-                  ? tone.accent
-                  : (isDark ? AppColors.darkMuted : AppColors.muted),
-            );
-          }),
-          iconTheme: WidgetStateProperty.resolveWith((states) {
-            final selected = states.contains(WidgetState.selected);
-            return IconThemeData(
-              color: selected
-                  ? tone.accent
-                  : (isDark ? AppColors.darkMuted : AppColors.muted),
-            );
-          }),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          decoration: BoxDecoration(
+            color: isDark
+                ? AppColors.darkCard.withValues(alpha: 0.94)
+                : Colors.white.withValues(alpha: 0.92),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : AppColors.line.withValues(alpha: 0.7),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.1),
+                blurRadius: 30,
+                offset: const Offset(0, 12),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              _NavItem(
+                icon: Icons.home_outlined,
+                activeIcon: Icons.home_rounded,
+                label: 'Home',
+                selected: selectedIndex == 0,
+                accent: tone.accent,
+                onTap: () => setState(() => selectedIndex = 0),
+              ),
+              _NavItem(
+                icon: Icons.account_balance_outlined,
+                activeIcon: Icons.account_balance_rounded,
+                label: 'Loans',
+                selected: selectedIndex == 1,
+                accent: tone.accent,
+                onTap: () => setState(() => selectedIndex = 1),
+              ),
+              _NavItem(
+                icon: Icons.calendar_month_outlined,
+                activeIcon: Icons.calendar_month_rounded,
+                label: 'EMI',
+                selected: selectedIndex == 2,
+                accent: tone.accent,
+                onTap: () => setState(() => selectedIndex = 2),
+              ),
+              _NavItem(
+                icon: Icons.show_chart_outlined,
+                activeIcon: Icons.show_chart_rounded,
+                label: 'Stocks',
+                selected: selectedIndex == 3,
+                accent: tone.accent,
+                onTap: () => setState(() => selectedIndex = 3),
+              ),
+              _NavItem(
+                icon: Icons.person_outline_rounded,
+                activeIcon: Icons.person_rounded,
+                label: 'You',
+                selected: selectedIndex == 4,
+                accent: tone.accent,
+                onTap: () => setState(() => selectedIndex = 4),
+              ),
+            ],
+          ),
         ),
-        child: NavigationBar(
-          selectedIndex: selectedIndex,
-          onDestinationSelected: (index) {
-            if (index == selectedIndex) return;
-            setState(() => selectedIndex = index);
-          },
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined),
-              selectedIcon: Icon(Icons.dashboard_rounded),
-              label: 'Home',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.account_balance_outlined),
-              selectedIcon: Icon(Icons.account_balance_rounded),
-              label: 'Loans',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.payments_outlined),
-              selectedIcon: Icon(Icons.payments_rounded),
-              label: 'EMI',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.show_chart_outlined),
-              selectedIcon: Icon(Icons.show_chart_rounded),
-              label: 'Stocks',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person_rounded),
-              label: 'Profile',
-            ),
-          ],
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool selected;
+  final Color accent;
+  final VoidCallback onTap;
+
+  const _NavItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.selected,
+    required this.accent,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final idle = isDark ? AppColors.darkMuted : AppColors.muted;
+
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: selected
+                ? accent.withValues(alpha: isDark ? 0.22 : 0.14)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                selected ? activeIcon : icon,
+                size: 22,
+                color: selected ? accent : idle,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? accent : idle,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

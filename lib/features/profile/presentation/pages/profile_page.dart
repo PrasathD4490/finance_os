@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -140,7 +140,7 @@ class _ProfilePageState extends State<ProfilePage> {
       title: 'Finance Hub',
       tone: FosTone.profile,
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
         children: [
           FosSurface(
             emphasized: true,

@@ -127,7 +127,7 @@ class _StockPageState extends State<StockPage> {
           }
 
           return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
             itemCount: stocks.length + 1,
             itemBuilder: (context, index) {
               if (index == 0) {

@@ -24,45 +24,76 @@ class FosSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = color ??
-        (emphasized
-            ? (isDark ? AppColors.inkSoft : AppColors.ink)
-            : (isDark ? AppColors.darkCard : Colors.white));
 
-    final content = AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
-      margin: margin,
-      padding: padding ?? AppSpacing.cardPad,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        border: Border.all(
-          color: emphasized
-              ? Colors.transparent
-              : (isDark ? AppColors.darkLine : AppColors.line),
+    final Widget panel;
+    if (emphasized) {
+      panel = AnimatedContainer(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+        margin: margin,
+        padding: padding ?? AppSpacing.cardPad,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: color != null
+                ? [color!, color!.withValues(alpha: 0.85)]
+                : [
+                    AppColors.ink,
+                    AppColors.inkSoft,
+                    const Color(0xFF1A4034),
+                  ],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.ink.withValues(alpha: 0.28),
+              blurRadius: 28,
+              offset: const Offset(0, 14),
+            ),
+          ],
         ),
-        boxShadow: emphasized
-            ? []
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-      ),
-      child: child,
-    );
+        child: child,
+      );
+    } else {
+      panel = AnimatedContainer(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+        margin: margin,
+        padding: padding ?? AppSpacing.cardPad,
+        decoration: BoxDecoration(
+          color: color ??
+              (isDark
+                  ? AppColors.darkCard.withValues(alpha: 0.92)
+                  : Colors.white.withValues(alpha: 0.78)),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.06)
+                : Colors.white.withValues(alpha: 0.7),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.06),
+              blurRadius: 24,
+              offset: const Offset(0, 12),
+            ),
+          ],
+        ),
+        child: child,
+      );
+    }
 
-    if (onTap == null) return content;
+    if (onTap == null) return panel;
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        child: content,
+        borderRadius: BorderRadius.circular(
+          emphasized ? AppSpacing.radiusLg : AppSpacing.radiusMd,
+        ),
+        child: panel,
       ),
     );
   }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Per-module colour personality — colourful but still FinanceOS.
+/// Per-module washes for atmospheric backgrounds.
 class FosTone {
   final Color accent;
   final Color wash;
@@ -17,51 +17,51 @@ class FosTone {
   });
 
   static const home = FosTone(
-    accent: AppColors.inkSoft,
-    wash: Color(0xFFE7F0FA),
-    washDeep: Color(0xFFF5F7FA),
-    darkWash: Color(0xFF0C1C2E),
+    accent: AppColors.brass,
+    wash: Color(0xFFDCEEE6),
+    washDeep: Color(0xFFEEF6F1),
+    darkWash: Color(0xFF0A1F18),
   );
 
   static const loans = FosTone(
     accent: AppColors.coral,
-    wash: Color(0xFFF9EDEA),
-    washDeep: Color(0xFFFDF6F4),
-    darkWash: Color(0xFF1C1214),
+    wash: Color(0xFFF3E4E0),
+    washDeep: Color(0xFFF9F0ED),
+    darkWash: Color(0xFF1A100E),
   );
 
   static const emi = FosTone(
     accent: AppColors.brassDeep,
-    wash: Color(0xFFF6F0E6),
-    washDeep: Color(0xFFFAF7F1),
-    darkWash: Color(0xFF1A1610),
+    wash: Color(0xFFEFE6D8),
+    washDeep: Color(0xFFF7F2E9),
+    darkWash: Color(0xFF17140E),
   );
 
   static const stocks = FosTone(
     accent: AppColors.mint,
-    wash: Color(0xFFE6F3EE),
-    washDeep: Color(0xFFF2F9F6),
-    darkWash: Color(0xFF0C1A16),
+    wash: Color(0xFFD8EFE6),
+    washDeep: Color(0xFFECF7F2),
+    darkWash: Color(0xFF0A1A15),
   );
 
   static const profile = FosTone(
-    accent: AppColors.ink,
-    wash: Color(0xFFE9EEF4),
-    washDeep: Color(0xFFF7F5F1),
-    darkWash: Color(0xFF101820),
+    accent: AppColors.inkSoft,
+    wash: Color(0xFFD9E8E1),
+    washDeep: Color(0xFFECF3EF),
+    darkWash: Color(0xFF0C1814),
   );
 
   static const khata = FosTone(
-    accent: Color(0xFF1F6F6A),
-    wash: Color(0xFFE4F2F1),
-    washDeep: Color(0xFFF3FAF9),
-    darkWash: Color(0xFF0D1A19),
+    accent: Color(0xFF1F7A6E),
+    wash: Color(0xFFD8EFEC),
+    washDeep: Color(0xFFECF7F5),
+    darkWash: Color(0xFF0B1917),
   );
 
   static const cash = FosTone(
     accent: AppColors.brass,
-    wash: Color(0xFFF4EDE3),
-    washDeep: Color(0xFFFAF6F0),
-    darkWash: Color(0xFF18140E),
+    wash: Color(0xFFEBE3D4),
+    washDeep: Color(0xFFF5F0E6),
+    darkWash: Color(0xFF16120C),
   );
 }

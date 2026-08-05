@@ -126,21 +126,23 @@ class AppTheme {
             vertical: AppSpacing.sm + 2,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           ),
           textStyle: text.labelLarge,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: scheme.primary,
-          side: BorderSide(color: scheme.outline),
+          foregroundColor: isDark ? AppColors.brass : AppColors.ink,
+          side: BorderSide(
+            color: isDark ? AppColors.brass.withValues(alpha: 0.45) : AppColors.line,
+          ),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
-            vertical: AppSpacing.sm + 2,
+            vertical: AppSpacing.sm + 4,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           ),
           textStyle: text.labelLarge,
         ),
@@ -153,10 +155,10 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: isDark ? AppColors.darkSurface : Colors.white,
+        fillColor: isDark ? AppColors.darkSurface : Colors.white.withValues(alpha: 0.9),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm + 2,
+          vertical: AppSpacing.sm + 4,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
@@ -170,7 +172,7 @@ class AppTheme {
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
           borderSide: BorderSide(
             color: isDark ? AppColors.brass : AppColors.ink,
-            width: 1.4,
+            width: 1.6,
           ),
         ),
         labelStyle: text.bodyMedium,
@@ -178,7 +180,7 @@ class AppTheme {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: isDark ? AppColors.brass : AppColors.ink,
         foregroundColor: isDark ? AppColors.ink : Colors.white,
-        elevation: 2,
+        elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         ),
@@ -186,7 +188,7 @@ class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         height: 72,
         elevation: 0,
-        backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
+        backgroundColor: Colors.transparent,
         indicatorColor: isDark
             ? AppColors.brass.withValues(alpha: 0.22)
             : AppColors.mistDeep,

@@ -143,64 +143,37 @@ class _LoginPageState extends State<LoginPage>
           child: FadeTransition(
             opacity: _fade,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(24, 36, 24, 24),
+              padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.brass.withValues(alpha: 0.2),
-                        border: Border.all(color: AppColors.brass),
-                      ),
-                      child: Icon(
-                        Icons.account_balance_rounded,
-                        color: isDark ? AppColors.brass : AppColors.ink,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        'FinanceOS',
-                        style: theme.textTheme.displaySmall?.copyWith(
-                          color: isDark ? Colors.white : AppColors.ink,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
                 Text(
-                  greeting,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: isDark ? Colors.white : AppColors.inkSoft,
+                  'FinanceOS',
+                  style: theme.textTheme.displayLarge?.copyWith(
+                    color: isDark ? Colors.white : AppColors.ink,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 10),
                 Text(
-                  dateLine,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: isDark ? AppColors.darkMuted : AppColors.muted,
+                  '$greeting — $dateLine',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: isDark ? AppColors.brass : AppColors.inkSoft,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Private banking clarity for everyday money.',
+                  'Your money, clearly composed.',
                   style: theme.textTheme.bodyLarge?.copyWith(
                     color: isDark ? AppColors.darkMuted : AppColors.muted,
                   ),
                 ),
-                const SizedBox(height: 36),
+                const SizedBox(height: 40),
                 FosSurface(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Welcome back', style: theme.textTheme.headlineSmall),
+                      Text('Sign in', style: theme.textTheme.headlineSmall),
                       const SizedBox(height: 6),
                       Text(
-                        'Sign in with email. Use Profile → edit name so greetings show your name — not your email.',
+                        'Email and password. Set your display name in Profile after login.',
                         style: theme.textTheme.bodyMedium,
                       ),
                       const SizedBox(height: AppSpacing.lg),

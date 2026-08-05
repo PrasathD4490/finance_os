@@ -13,8 +13,8 @@ class AppSpacing {
 
   static const edge = EdgeInsets.symmetric(horizontal: md, vertical: md);
   static const edgeH = EdgeInsets.symmetric(horizontal: md);
-  static const cardPad = EdgeInsets.all(md);
-  static const radiusSm = 12.0;
-  static const radiusMd = 16.0;
-  static const radiusLg = 22.0;
+  static const cardPad = EdgeInsets.all(20);
+  static const radiusSm = 16.0;
+  static const radiusMd = 24.0;
+  static const radiusLg = 32.0;
 }

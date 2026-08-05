@@ -89,7 +89,7 @@ class _EMIPageState extends State<EMIPage> {
           final upcoming = finance.getUpcomingEmis();
 
           return ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
             children: [
               const FosSectionHeader(
                 title: 'Your EMI dues',

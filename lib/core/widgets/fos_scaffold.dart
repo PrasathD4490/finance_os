@@ -31,29 +31,16 @@ class FosScaffold extends StatelessWidget {
 
     return Scaffold(
       extendBodyBehindAppBar: extendBodyBehindAppBar,
+      backgroundColor: Colors.transparent,
       appBar: appBar ??
           (title == null
               ? null
               : AppBar(
-                  title: Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        margin: const EdgeInsets.only(right: 10),
-                        decoration: BoxDecoration(
-                          color: tone.accent,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: tone.accent.withValues(alpha: 0.45),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expanded(child: Text(title!)),
-                    ],
+                  title: Text(
+                    title!,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      letterSpacing: -0.6,
+                    ),
                   ),
                   actions: actions,
                 )),
@@ -64,22 +51,76 @@ class FosScaffold extends StatelessWidget {
                 floatingActionButtonTheme: FloatingActionButtonThemeData(
                   backgroundColor: tone.accent,
                   foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
                 ),
               ),
               child: floatingActionButton!,
             ),
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? [AppColors.darkCanvas, tone.darkWash, const Color(0xFF0A1624)]
-                : [tone.wash, tone.washDeep, AppColors.cream],
-            stops: const [0.0, 0.55, 1.0],
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: isDark
+                    ? [
+                        AppColors.darkCanvas,
+                        tone.darkWash,
+                        const Color(0xFF061510),
+                      ]
+                    : [
+                        tone.wash,
+                        AppColors.cream,
+                        tone.washDeep,
+                      ],
+              ),
+            ),
           ),
-        ),
-        child: body,
+          Positioned(
+            top: -80,
+            right: -60,
+            child: IgnorePointer(
+              child: Container(
+                width: 220,
+                height: 220,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      tone.accent.withValues(alpha: isDark ? 0.22 : 0.18),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 120,
+            left: -70,
+            child: IgnorePointer(
+              child: Container(
+                width: 180,
+                height: 180,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      AppColors.mint.withValues(alpha: isDark ? 0.12 : 0.1),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          body,
+        ],
       ),
     );
   }
@@ -114,11 +155,17 @@ class FosEmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 88,
-              height: 88,
+              width: 96,
+              height: 96,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: [
+                    color.withValues(alpha: 0.2),
+                    color.withValues(alpha: 0.05),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: color.withValues(alpha: 0.25)),
               ),
               child: Icon(icon, size: 40, color: color),
             ),
@@ -132,19 +179,23 @@ class FosEmptyState extends StatelessWidget {
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.brightness == Brightness.dark
-                    ? AppColors.darkMuted
-                    : AppColors.muted,
-              ),
+              style: theme.textTheme.bodyMedium,
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: AppSpacing.lg),
-              FilledButton.icon(
+              FilledButton(
                 onPressed: onAction,
-                style: FilledButton.styleFrom(backgroundColor: color),
-                icon: const Icon(Icons.add_rounded),
-                label: Text(actionLabel!),
+                style: FilledButton.styleFrom(
+                  backgroundColor: color,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 28,
+                    vertical: 14,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                child: Text(actionLabel!),
               ),
             ],
           ],

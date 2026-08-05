@@ -67,7 +67,7 @@ class LoanPage extends StatelessWidget {
           }
 
           return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
             itemCount: loans.length,
             itemBuilder: (context, index) {
               final loan = loans[index];
