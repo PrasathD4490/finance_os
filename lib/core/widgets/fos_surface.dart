@@ -42,7 +42,7 @@ class FosSurface extends StatelessWidget {
                 : [
                     AppColors.ink,
                     AppColors.inkSoft,
-                    const Color(0xFF1A4034),
+                    const Color(0xFF1E3A5C),
                   ],
           ),
           boxShadow: [

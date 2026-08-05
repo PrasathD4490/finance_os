@@ -132,135 +132,140 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final name = _auth.greetingName;
+    return ListenableBuilder(
+      listenable: _auth,
+      builder: (context, _) {
+        final theme = Theme.of(context);
+        final isDark = theme.brightness == Brightness.dark;
+        final name = _auth.greetingName;
 
-    return FosScaffold(
-      title: 'Finance Hub',
-      tone: FosTone.profile,
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
-        children: [
-          FosSurface(
-            emphasized: true,
-            onTap: _editName,
-            child: Row(
-              children: [
-                Container(
-                  width: 54,
-                  height: 54,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Icon(Icons.person_rounded, color: Colors.white),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${TimeGreeting.fromNow()}, $name',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          color: Colors.white,
-                        ),
+        return FosScaffold(
+          title: 'Finance Hub',
+          tone: FosTone.profile,
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+            children: [
+              FosSurface(
+                emphasized: true,
+                onTap: _editName,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Tap to edit your display name',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.white70,
-                        ),
+                      child: const Icon(Icons.person_rounded, color: Colors.white),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${TimeGreeting.fromNow()}, $name',
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Tap to edit your display name',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: Colors.white70,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    const Icon(Icons.edit_outlined, color: Colors.white70, size: 20),
+                  ],
                 ),
-                const Icon(Icons.edit_outlined, color: Colors.white70, size: 20),
-              ],
-            ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const FosSectionHeader(title: 'Money spaces'),
+              _item(
+                context: context,
+                icon: Icons.account_balance_rounded,
+                title: 'Bank Accounts',
+                subtitle: 'Balances and transfers',
+                color: AppColors.brassDeep,
+                onTap: () =>
+                    Navigator.push(context, fosRoute(const BankAccountPage())),
+              ),
+              _item(
+                context: context,
+                icon: Icons.account_balance_wallet_rounded,
+                title: 'Cash Wallet',
+                subtitle: 'Physical cash on hand',
+                color: AppColors.brass,
+                onTap: () => Navigator.push(context, fosRoute(CashWalletPage())),
+              ),
+              _item(
+                context: context,
+                icon: Icons.menu_book_rounded,
+                title: 'Khata book',
+                subtitle: 'Friends give & take',
+                color: AppColors.mint,
+                onTap: () => Navigator.push(context, fosRoute(const KhataPage())),
+              ),
+              _item(
+                context: context,
+                icon: Icons.flag_rounded,
+                title: 'Goals',
+                subtitle: 'Targets and progress',
+                color: AppColors.mint,
+                onTap: () => Navigator.push(context, fosRoute(GoalPage())),
+              ),
+              _item(
+                context: context,
+                icon: Icons.pie_chart_outline_rounded,
+                title: 'Budgets',
+                subtitle: 'Category spending limits',
+                color: AppColors.inkSoft,
+                onTap: () => Navigator.push(context, fosRoute(BudgetPage())),
+              ),
+              _item(
+                context: context,
+                icon: Icons.swap_horiz_rounded,
+                title: 'Transactions',
+                subtitle: 'Income and expenses',
+                color: isDark ? AppColors.brass : AppColors.ink,
+                onTap: () =>
+                    Navigator.push(context, fosRoute(TransactionPage())),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              const FosSectionHeader(title: 'System'),
+              _item(
+                context: context,
+                icon: Icons.notifications_none_rounded,
+                title: 'Notifications',
+                subtitle: 'Alerts and reminders',
+                color: AppColors.coral,
+                onTap: () =>
+                    Navigator.push(context, fosRoute(const NotificationsPage())),
+              ),
+              _item(
+                context: context,
+                icon: Icons.settings_outlined,
+                title: 'Settings',
+                subtitle: 'Theme and preferences',
+                color: AppColors.muted,
+                onTap: () =>
+                    Navigator.push(context, fosRoute(const SettingsPage())),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              FosSecondaryButton(
+                label: 'Log out',
+                icon: Icons.logout_rounded,
+                onPressed: _logout,
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.lg),
-          const FosSectionHeader(title: 'Money spaces'),
-          _item(
-            context: context,
-            icon: Icons.account_balance_rounded,
-            title: 'Bank Accounts',
-            subtitle: 'Balances and transfers',
-            color: AppColors.brassDeep,
-            onTap: () =>
-                Navigator.push(context, fosRoute(const BankAccountPage())),
-          ),
-          _item(
-            context: context,
-            icon: Icons.account_balance_wallet_rounded,
-            title: 'Cash Wallet',
-            subtitle: 'Physical cash on hand',
-            color: AppColors.brass,
-            onTap: () => Navigator.push(context, fosRoute(CashWalletPage())),
-          ),
-          _item(
-            context: context,
-            icon: Icons.menu_book_rounded,
-            title: 'Khata book',
-            subtitle: 'Friends give & take',
-            color: AppColors.mint,
-            onTap: () => Navigator.push(context, fosRoute(const KhataPage())),
-          ),
-          _item(
-            context: context,
-            icon: Icons.flag_rounded,
-            title: 'Goals',
-            subtitle: 'Targets and progress',
-            color: AppColors.mint,
-            onTap: () => Navigator.push(context, fosRoute(GoalPage())),
-          ),
-          _item(
-            context: context,
-            icon: Icons.pie_chart_outline_rounded,
-            title: 'Budgets',
-            subtitle: 'Category spending limits',
-            color: AppColors.inkSoft,
-            onTap: () => Navigator.push(context, fosRoute(BudgetPage())),
-          ),
-          _item(
-            context: context,
-            icon: Icons.swap_horiz_rounded,
-            title: 'Transactions',
-            subtitle: 'Income and expenses',
-            color: isDark ? AppColors.brass : AppColors.ink,
-            onTap: () =>
-                Navigator.push(context, fosRoute(TransactionPage())),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          const FosSectionHeader(title: 'System'),
-          _item(
-            context: context,
-            icon: Icons.notifications_none_rounded,
-            title: 'Notifications',
-            subtitle: 'Alerts and reminders',
-            color: AppColors.coral,
-            onTap: () =>
-                Navigator.push(context, fosRoute(const NotificationsPage())),
-          ),
-          _item(
-            context: context,
-            icon: Icons.settings_outlined,
-            title: 'Settings',
-            subtitle: 'Theme and preferences',
-            color: AppColors.muted,
-            onTap: () =>
-                Navigator.push(context, fosRoute(const SettingsPage())),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          FosSecondaryButton(
-            label: 'Log out',
-            icon: Icons.logout_rounded,
-            onPressed: _logout,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

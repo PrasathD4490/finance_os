@@ -136,7 +136,7 @@ class _LoginPageState extends State<LoginPage>
             end: Alignment.bottomRight,
             colors: isDark
                 ? const [AppColors.darkCanvas, AppColors.inkSoft]
-                : const [AppColors.mist, AppColors.cream, Color(0xFFE8F0EA)],
+                : const [AppColors.mist, AppColors.cream, Color(0xFFEDE6DB)],
           ),
         ),
         child: SafeArea(

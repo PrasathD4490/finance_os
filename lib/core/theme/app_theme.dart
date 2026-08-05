@@ -27,10 +27,10 @@ class AppTheme {
       brightness: Brightness.light,
       scheme: scheme,
       text: text,
-      scaffold: AppColors.mist,
+      scaffold: AppColors.cream,
       card: Colors.white,
       divider: AppColors.line,
-      appBarBg: Colors.transparent,
+      appBarBg: AppColors.mist,
       overlay: SystemUiOverlayStyle.dark,
     );
   }
@@ -57,7 +57,7 @@ class AppTheme {
       scaffold: AppColors.darkCanvas,
       card: AppColors.darkCard,
       divider: AppColors.darkLine,
-      appBarBg: Colors.transparent,
+      appBarBg: AppColors.darkCanvas,
       overlay: SystemUiOverlayStyle.light,
     );
   }

@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -28,99 +29,119 @@ class FosScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final theme = Theme.of(context);
+    final topBg = isDark ? AppColors.darkCanvas : tone.wash;
 
-    return Scaffold(
-      extendBodyBehindAppBar: extendBodyBehindAppBar,
-      backgroundColor: Colors.transparent,
-      appBar: appBar ??
-          (title == null
-              ? null
-              : AppBar(
-                  title: Text(
-                    title!,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      letterSpacing: -0.6,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark
+          ? SystemUiOverlayStyle.light.copyWith(
+              statusBarColor: Colors.transparent,
+              systemNavigationBarColor: AppColors.darkCanvas,
+            )
+          : SystemUiOverlayStyle.dark.copyWith(
+              statusBarColor: Colors.transparent,
+              systemNavigationBarColor: AppColors.cream,
+            ),
+      child: Scaffold(
+        backgroundColor: topBg,
+        appBar: appBar ??
+            (title == null
+                ? null
+                : AppBar(
+                    backgroundColor: topBg,
+                    surfaceTintColor: Colors.transparent,
+                    elevation: 0,
+                    scrolledUnderElevation: 0,
+                    foregroundColor: isDark ? Colors.white : AppColors.ink,
+                    title: Text(
+                      title!,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        letterSpacing: -0.6,
+                        color: isDark ? Colors.white : AppColors.ink,
+                      ),
+                    ),
+                    actions: actions,
+                    iconTheme: IconThemeData(
+                      color: isDark ? Colors.white : AppColors.ink,
+                    ),
+                  )),
+        floatingActionButton: floatingActionButton == null
+            ? null
+            : Theme(
+                data: theme.copyWith(
+                  floatingActionButtonTheme: FloatingActionButtonThemeData(
+                    backgroundColor: tone.accent,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
                     ),
                   ),
-                  actions: actions,
-                )),
-      floatingActionButton: floatingActionButton == null
-          ? null
-          : Theme(
-              data: theme.copyWith(
-                floatingActionButtonTheme: FloatingActionButtonThemeData(
-                  backgroundColor: tone.accent,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
+                ),
+                child: floatingActionButton!,
+              ),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomRight,
+                  colors: isDark
+                      ? [
+                          AppColors.darkCanvas,
+                          tone.darkWash,
+                          AppColors.darkSurface,
+                        ]
+                      : [
+                          tone.wash,
+                          AppColors.cream,
+                          tone.washDeep,
+                        ],
                 ),
               ),
-              child: floatingActionButton!,
             ),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? [
-                        AppColors.darkCanvas,
-                        tone.darkWash,
-                        const Color(0xFF061510),
-                      ]
-                    : [
-                        tone.wash,
-                        AppColors.cream,
-                        tone.washDeep,
+            Positioned(
+              top: -80,
+              right: -60,
+              child: IgnorePointer(
+                child: Container(
+                  width: 220,
+                  height: 220,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        tone.accent.withValues(alpha: isDark ? 0.2 : 0.14),
+                        Colors.transparent,
                       ],
-              ),
-            ),
-          ),
-          Positioned(
-            top: -80,
-            right: -60,
-            child: IgnorePointer(
-              child: Container(
-                width: 220,
-                height: 220,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      tone.accent.withValues(alpha: isDark ? 0.22 : 0.18),
-                      Colors.transparent,
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          Positioned(
-            bottom: 120,
-            left: -70,
-            child: IgnorePointer(
-              child: Container(
-                width: 180,
-                height: 180,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      AppColors.mint.withValues(alpha: isDark ? 0.12 : 0.1),
-                      Colors.transparent,
-                    ],
+            Positioned(
+              bottom: 120,
+              left: -70,
+              child: IgnorePointer(
+                child: Container(
+                  width: 180,
+                  height: 180,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        AppColors.inkSoft.withValues(alpha: isDark ? 0.16 : 0.08),
+                        Colors.transparent,
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          body,
-        ],
+            body,
+          ],
+        ),
       ),
     );
   }

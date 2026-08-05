@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/utils/time_greeting.dart';
 import '../../../../services/auth_service.dart';
 import '../../../../services/mpin_service.dart';
 
@@ -52,7 +51,8 @@ class _MpinPageState extends State<MpinPage>
   String get _title {
     switch (widget.mode) {
       case MpinMode.unlock:
-        return TimeGreeting.fromNow();
+        final name = AuthService().greetingName;
+        return 'Welcome back, $name';
       case MpinMode.setup:
         return _confirming ? 'Confirm MPIN' : 'Create MPIN';
       case MpinMode.change:
@@ -64,8 +64,7 @@ class _MpinPageState extends State<MpinPage>
   String get _subtitle {
     switch (widget.mode) {
       case MpinMode.unlock:
-        final name = AuthService().greetingName;
-        return 'Welcome back, $name — enter your 4-digit MPIN';
+        return 'Enter your 4-digit MPIN to unlock FinanceOS';
       case MpinMode.setup:
         return _confirming
             ? 'Re-enter the same 4 digits'

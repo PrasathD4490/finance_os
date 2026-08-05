@@ -77,7 +77,7 @@ class _SplashGateState extends State<SplashGate>
             end: Alignment.bottomRight,
             colors: [
               AppColors.ink,
-              Color(0xFF132E27),
+              Color(0xFF12304F),
               AppColors.inkSoft,
             ],
           ),
