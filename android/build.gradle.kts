@@ -20,24 +20,11 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
-// home_widget (and other plugins) must compile to JVM 17 to match the app.
+// Lazy config — do not use afterEvaluate (Flutter evaluates :app early).
 subprojects {
-    afterEvaluate {
-        tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-            compilerOptions {
-                jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-            }
-        }
-        extensions.findByName("android")?.let { ext ->
-            try {
-                val android = ext as com.android.build.gradle.BaseExtension
-                android.compileOptions {
-                    sourceCompatibility = JavaVersion.VERSION_17
-                    targetCompatibility = JavaVersion.VERSION_17
-                }
-            } catch (_: Exception) {
-                // Non-Android subprojects
-            }
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
         }
     }
 }
